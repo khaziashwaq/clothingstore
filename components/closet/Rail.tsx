@@ -1,0 +1,296 @@
+"use client";
+
+import { useInView } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useEffect, useRef, useState } from "react";
+import { ArrowButton } from "@/components/ui/ArrowButton";
+import type { Product } from "@/data/products";
+import { preferredScrollBehavior } from "@/lib/useReducedMotionSafe";
+import { Garment } from "./Garment";
+
+const DESKTOP = "(hover: hover) and (pointer: fine) and (min-width: 768px)";
+/** Share of the rail's length that page scroll moves it through. */
+const DRIFT = 0.8;
+const DRAG_THRESHOLD = 5;
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+type RailProps = {
+  products: Product[];
+  onOpen: (product: Product) => void;
+};
+
+export function Rail({ products, onOpen }: RailProps) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const pointerType = useRef("mouse");
+  const dragging = useRef(false);
+  const reveal = useRef<((index: number) => void) | null>(null);
+  const railCenter = useRef<(() => number) | null>(null);
+
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [tabIndex, setTabIndex] = useState(0);
+  const entered = useInView(listRef, { once: true, amount: 0.25 });
+
+  // Desktop only: page scroll and drag both feed one eased scroll position.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const media = gsap.matchMedia();
+
+    media.add(DESKTOP, () => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const measure = () => viewport.scrollWidth - viewport.clientWidth;
+      // Cached so the per-frame tick never forces a layout read.
+      let maxScroll = measure();
+      const resize = new ResizeObserver(() => {
+        maxScroll = measure();
+      });
+      resize.observe(viewport);
+      if (listRef.current) resize.observe(listRef.current);
+      let progress = 0;
+      let userOffset = 0;
+      let current = viewport.scrollLeft;
+
+      const drift = () => progress * maxScroll * DRIFT;
+      const railTarget = () => clamp(drift() + userOffset, 0, maxScroll);
+      const setOffset = (value: number) => {
+        userOffset = clamp(value, -drift(), maxScroll - drift());
+      };
+
+      const trigger = reduced
+        ? null
+        : ScrollTrigger.create({
+            trigger: viewport,
+            start: "top bottom",
+            end: "bottom top",
+            onUpdate: (self) => {
+              progress = self.progress;
+            },
+          });
+
+      const tick = () => {
+        const target = railTarget();
+        if (target === current) return;
+        current += (target - current) * (reduced ? 1 : 0.12);
+        if (Math.abs(target - current) < 0.5) current = target;
+        viewport.scrollLeft = current;
+      };
+      gsap.ticker.add(tick);
+
+      railCenter.current = () => railTarget() + viewport.clientWidth / 2;
+      reveal.current = (index) => {
+        const item = listRef.current?.children[index] as HTMLElement | undefined;
+        if (!item) return;
+        const center = item.offsetLeft + item.offsetWidth / 2 - viewport.clientWidth / 2;
+        setOffset(center - drift());
+      };
+
+      let startX = 0;
+      let startOffset = 0;
+      let pressed = false;
+
+      const onDown = (event: PointerEvent) => {
+        pressed = true;
+        startX = event.clientX;
+        startOffset = userOffset;
+      };
+      const onMove = (event: PointerEvent) => {
+        if (!pressed) return;
+        const moved = startX - event.clientX;
+        if (!dragging.current && Math.abs(moved) < DRAG_THRESHOLD) return;
+        dragging.current = true;
+        setOffset(startOffset + moved);
+      };
+      const onUp = () => {
+        pressed = false;
+        // The click event fires after pointerup, so keep the flag until then.
+        setTimeout(() => {
+          dragging.current = false;
+        }, 0);
+      };
+      const onWheel = (event: WheelEvent) => {
+        if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+        event.preventDefault();
+        setOffset(userOffset + event.deltaX);
+      };
+
+      viewport.addEventListener("pointerdown", onDown);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+      viewport.addEventListener("wheel", onWheel, { passive: false });
+
+      return () => {
+        trigger?.kill();
+        resize.disconnect();
+        gsap.ticker.remove(tick);
+        reveal.current = null;
+        railCenter.current = null;
+        viewport.removeEventListener("pointerdown", onDown);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        viewport.removeEventListener("wheel", onWheel);
+      };
+    });
+
+    return () => media.revert();
+  }, []);
+
+  // A tap outside the rail drops whichever garment was lifted.
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (!listRef.current?.contains(event.target as Node)) setActiveIndex(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
+  const moveFocus = (index: number) => {
+    const next = (index + products.length) % products.length;
+    const button = buttons.current[next];
+    if (!button) return;
+    setTabIndex(next);
+    button.focus({ preventScroll: Boolean(reveal.current) });
+    if (reveal.current) reveal.current(next);
+    else
+      button.parentElement?.scrollIntoView({
+        inline: "center",
+        block: "nearest",
+        behavior: preferredScrollBehavior(),
+      });
+  };
+
+  // Button alternative to dragging and swiping.
+  const step = (direction: 1 | -1) => {
+    const viewport = viewportRef.current;
+    const items = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    if (!viewport || items.length === 0) return;
+    const center = railCenter.current?.() ?? viewport.scrollLeft + viewport.clientWidth / 2;
+    const distanceFrom = (item: HTMLElement) =>
+      Math.abs(item.offsetLeft + item.offsetWidth / 2 - center);
+    const nearest = items.reduce(
+      (best, item, index) => (distanceFrom(item) < distanceFrom(items[best]) ? index : best),
+      0,
+    );
+    const target = clamp(nearest + direction, 0, items.length - 1);
+    if (reveal.current) reveal.current(target);
+    else
+      items[target].scrollIntoView({
+        inline: "center",
+        block: "nearest",
+        behavior: preferredScrollBehavior(),
+      });
+  };
+
+  return (
+    <div className="relative">
+      <svg width="0" height="0" className="absolute" aria-hidden>
+        <defs>
+          <linearGradient id="closet-chrome" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f5f5f5" />
+            <stop offset="0.4" stopColor="#9a9a9a" />
+            <stop offset="0.6" stopColor="#ffffff" />
+            <stop offset="1" stopColor="#6b6b6b" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-14 h-2.5 shadow-[0_10px_24px_rgb(0_0_0/0.7),0_0_40px_rgb(59_160_255/0.25)]"
+        style={{ background: "var(--chrome-rail)" }}
+      />
+
+      <div
+        ref={viewportRef}
+        className="closet-viewport relative pt-[3.6rem] pb-24"
+      >
+        <ul
+          ref={listRef}
+          aria-label="Garments on the rail. Use the arrow keys to move between them."
+          onPointerMove={(event) => {
+            const moved = event.movementX !== 0 || event.movementY !== 0;
+            if (event.pointerType === "mouse" && moved && pointerType.current === "keyboard") {
+              pointerType.current = "mouse";
+            }
+          }}
+          onPointerLeave={() => {
+            if (pointerType.current === "mouse") setActiveIndex(null);
+          }}
+          className="flex w-max gap-3 px-[17vw] md:gap-0 md:px-[12vw]"
+        >
+          {products.map((product, index) => (
+            <Garment
+              key={product.id}
+              product={product}
+              index={index}
+              activeIndex={activeIndex}
+              entered={entered}
+              tabbable={tabIndex === index}
+              buttonRef={(node) => {
+                buttons.current[index] = node;
+              }}
+              onPointerEnter={(event) => {
+                // During arrow-key use the rail can slide under a resting mouse.
+                if (
+                  event.pointerType === "mouse" &&
+                  !dragging.current &&
+                  pointerType.current !== "keyboard"
+                ) {
+                  setActiveIndex(index);
+                }
+              }}
+              onPointerDown={(event) => {
+                pointerType.current = event.pointerType;
+              }}
+              onFocus={(event) => {
+                setTabIndex(index);
+                if (event.target.matches(":focus-visible")) {
+                  setActiveIndex(index);
+                  reveal.current?.(index);
+                }
+              }}
+              onBlur={() => {
+                if (pointerType.current !== "touch") setActiveIndex(null);
+              }}
+              onKeyDown={(event) => {
+                pointerType.current = "keyboard";
+                const moves: Record<string, number> = {
+                  ArrowRight: index + 1,
+                  ArrowLeft: index - 1,
+                  Home: 0,
+                  End: products.length - 1,
+                };
+                const target = moves[event.key];
+                if (target === undefined) return;
+                event.preventDefault();
+                moveFocus(target);
+              }}
+              onClick={() => {
+                if (dragging.current) return;
+                if (pointerType.current === "touch" && activeIndex !== index) {
+                  setActiveIndex(index);
+                  return;
+                }
+                onOpen(product);
+              }}
+            />
+          ))}
+        </ul>
+      </div>
+
+      <div className="relative mb-8 flex items-center justify-center gap-4 text-xs">
+        <ArrowButton direction="previous" label="Previous garments" onClick={() => step(-1)} />
+        <p>
+          <span className="md:hidden">Swipe to browse</span>
+          <span className="max-md:hidden">Drag to browse</span>
+        </p>
+        <ArrowButton direction="next" label="Next garments" onClick={() => step(1)} />
+      </div>
+    </div>
+  );
+}
