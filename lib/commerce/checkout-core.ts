@@ -293,3 +293,55 @@ export async function attachProviderOrder(tx: Tx, input: { storeId: string; orde
     [input.storeId, input.orderId, input.providerOrderId, input.amount],
   );
 }
+
+/**
+ * Staff move an order to a new status. Stock follows: cancelling releases a hold
+ * or puts sold pieces back on sale; a return puts them back on sale. Delivering a
+ * cash-on-delivery order marks it paid. Returns false if the order was not in
+ * `from` any more (someone else changed it first).
+ */
+export async function changeOrderStatusTx(
+  tx: Tx,
+  input: { storeId: string; orderId: string; from: string; to: string; actorUserId: string; note?: string; shipment?: { courier: string; trackingNumber: string; trackingUrl: string | null } },
+): Promise<boolean> {
+  const { rows } = await tx.query<{ email: string; payment_method: string; inventory_state: string }>(
+    `update public.orders set status = $4, updated_at = now(),
+            payment_status = case when $4 = 'delivered' and payment_method = 'cod' then 'paid' else payment_status end
+     where id = $1 and store_id = $2 and status = $3
+     returning email, payment_method, inventory_state`,
+    [input.orderId, input.storeId, input.from, input.to],
+  );
+  const order = rows[0];
+  if (!order) return false;
+
+  if (input.to === "cancelled") {
+    if (order.inventory_state === "reserved") await tx.query("select app.release_order($1, 'order cancelled')", [input.orderId]);
+    if (order.inventory_state === "sold") await tx.query("select app.restock_order($1, 'order cancelled')", [input.orderId]);
+  }
+  if (input.to === "returned") await tx.query("select app.restock_order($1, 'returned by customer')", [input.orderId]);
+  if (input.to === "shipped" && input.shipment) {
+    await tx.query(
+      `insert into public.shipments (store_id, order_id, provider, courier, tracking_number, tracking_url, status)
+       values ($1, $2, 'manual', $3, $4, $5, 'in_transit')`,
+      [input.storeId, input.orderId, input.shipment.courier, input.shipment.trackingNumber, input.shipment.trackingUrl],
+    );
+  }
+  if (input.to === "delivered") {
+    await tx.query("update public.shipments set status = 'delivered', updated_at = now() where order_id = $1 and store_id = $2", [input.orderId, input.storeId]);
+  }
+
+  const messages: Record<string, string> = {
+    processing: "Being prepared.", packed: "Packed and ready to ship.", shipped: "Shipped.", delivered: "Delivered.",
+    cancelled: "Cancelled.", returned: "Returned.", refunded: "Refunded.",
+  };
+  await tx.query(
+    `insert into public.order_events (store_id, order_id, kind, from_status, to_status, message, actor_user_id)
+     values ($1, $2, 'status_changed', $3, $4, $5, $6)`,
+    [input.storeId, input.orderId, input.from, input.to, [messages[input.to] ?? input.to, input.note].filter(Boolean).join(" "), input.actorUserId],
+  );
+  if (["shipped", "delivered", "cancelled"].includes(input.to)) {
+    await tx.query("insert into public.notification_outbox (store_id, kind, recipient, payload) values ($1, $2, $3, $4)",
+      [input.storeId, `order_${input.to}`, order.email, { orderId: input.orderId }]);
+  }
+  return true;
+}

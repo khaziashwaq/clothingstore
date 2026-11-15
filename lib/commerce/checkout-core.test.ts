@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, test } from "node:test";
 import { freshDb, seedProduct, seedStore, type TestDb } from "../../db/test/harness.ts";
-import { attachProviderOrder, isOutOfStock, placeOrderTx, recordCapturedPayment, recordFailedPayment, recordWebhook, type PlaceOrderInput } from "./checkout-core.ts";
+import { attachProviderOrder, changeOrderStatusTx, isOutOfStock, placeOrderTx, recordCapturedPayment, recordFailedPayment, recordWebhook, type PlaceOrderInput } from "./checkout-core.ts";
 
 let pg: TestDb;
 let storeId: string;
@@ -180,5 +180,46 @@ describe("payments", () => {
     const event = { storeId, provider: "razorpay", eventId: "evt_1", type: "payment.captured", payload: {} };
     assert.equal(await recordWebhook(tx(), event), true);
     assert.equal(await recordWebhook(tx(), event), false);
+  });
+});
+
+describe("staff changing order status", () => {
+  const actor = "33333333-3333-4333-8333-333333333333";
+  const stock = async (variantId: string) =>
+    one<{ a: number; r: number; s: number }>("select stock_available a, stock_reserved r, stock_sold s from product_variants where id = $1", [variantId]);
+
+  test("cancelling an unpaid order releases its hold", async () => {
+    const piece = await seedProduct(pg, storeId);
+    const o = await place({ lines: [{ variantId: piece.variantId, quantity: 1 }] });
+    if (!o.ok) throw new Error();
+    assert.equal(await changeOrderStatusTx(tx(), { storeId, orderId: o.orderId, from: "pending", to: "cancelled", actorUserId: actor }), true);
+    assert.deepEqual(await stock(piece.variantId), { a: 1, r: 0, s: 0 });
+  });
+
+  test("cancelling a confirmed cash-on-delivery order puts the piece back on sale", async () => {
+    const piece = await seedProduct(pg, storeId);
+    const o = await place({ paymentMethod: "cod", lines: [{ variantId: piece.variantId, quantity: 1 }] });
+    if (!o.ok) throw new Error();
+    await changeOrderStatusTx(tx(), { storeId, orderId: o.orderId, from: "confirmed", to: "cancelled", actorUserId: actor });
+    assert.deepEqual(await stock(piece.variantId), { a: 1, r: 0, s: 0 });
+  });
+
+  test("shipping records tracking and delivering a COD order marks it paid", async () => {
+    const piece = await seedProduct(pg, storeId);
+    const o = await place({ paymentMethod: "cod", lines: [{ variantId: piece.variantId, quantity: 1 }] });
+    if (!o.ok) throw new Error();
+    await changeOrderStatusTx(tx(), { storeId, orderId: o.orderId, from: "confirmed", to: "shipped", actorUserId: actor, shipment: { courier: "Delhivery", trackingNumber: "DL123", trackingUrl: null } });
+    await changeOrderStatusTx(tx(), { storeId, orderId: o.orderId, from: "shipped", to: "delivered", actorUserId: actor });
+    assert.equal((await one<{ payment_status: string }>("select payment_status from orders where id = $1", [o.orderId])).payment_status, "paid");
+    assert.deepEqual(await one("select tracking_number, status from shipments where order_id = $1", [o.orderId]), { tracking_number: "DL123", status: "delivered" });
+  });
+
+  test("a stale change is refused, and another store cannot change the order", async () => {
+    const piece = await seedProduct(pg, storeId);
+    const o = await place({ paymentMethod: "cod", lines: [{ variantId: piece.variantId, quantity: 1 }] });
+    if (!o.ok) throw new Error();
+    assert.equal(await changeOrderStatusTx(tx(), { storeId, orderId: o.orderId, from: "pending", to: "cancelled", actorUserId: actor }), false);
+    const other = (await seedStore(pg, "other")).storeId;
+    assert.equal(await changeOrderStatusTx(tx(), { storeId: other, orderId: o.orderId, from: "confirmed", to: "cancelled", actorUserId: actor }), false);
   });
 });

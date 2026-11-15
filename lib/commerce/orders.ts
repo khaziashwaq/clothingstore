@@ -4,10 +4,7 @@ import { transaction } from "@/lib/server/db";
 import { currentStore, storeQuery } from "@/lib/server/request";
 import type { Sql } from "@/lib/server/context";
 
-export const ORDER_STATUS_LABELS: Record<string, string> = {
-  pending: "Waiting for payment", confirmed: "Confirmed", processing: "Being prepared", packed: "Packed",
-  shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", returned: "Returned", refunded: "Refunded",
-};
+export { ORDER_STATUS_LABELS } from "./order-labels";
 
 export type OrderView = {
   id: string; number: number; status: string; payment_status: string; payment_method: string; created_at: Date;
