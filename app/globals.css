@@ -117,3 +117,31 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Admin: a separate, quieter system. Dense, neutral and legible, so the store's
+ * own theme never gets in the way of managing it.
+ */
+[data-admin] {
+  --paper: #fafafa;
+  --paper-raised: #ffffff;
+  --ink: #18181b;
+  --ink-soft: #5f5f68;
+  --rule: #e4e4e7;
+  --accent: #2448d8;
+  --accent-ink: #ffffff;
+  --sold: #b42318;
+  --ok: #067647;
+  --warn: #b54708;
+  --display: var(--font-satoshi), "Helvetica Neue", Arial, sans-serif;
+  --body: var(--font-satoshi), "Helvetica Neue", Arial, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.01em;
+  --card-radius: 10px;
+  --control-radius: 8px;
+  --body-leading: 1.5;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+}
