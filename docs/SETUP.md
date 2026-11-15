@@ -16,7 +16,7 @@ Storage), Razorpay. Neon project `thrift` (`blue-fog-30995920`, aws-ap-southeast
 | Checkout with Razorpay (UPI, cards, net banking, wallets) | Built and unit tested; **not verified** until a store saves Razorpay test keys |
 | Inventory: holds, sales, releases, restocks, audit log, no overselling | Working; concurrency tested on Postgres |
 | Admin: overview, products, photo uploads, orders, customers, coupons, collections, settings, CSV import | Working |
-| Order emails | **Queued only.** Rows land in `notification_outbox`; nothing sends them until an email provider is chosen |
+| Order emails (confirmation, new order alert, shipped, delivered, cancelled) | Built and tested; **sends nothing until** `RESEND_API_KEY` and `EMAIL_FROM` are set. In production without them, emails stay queued |
 | Shiprocket | **Not built.** Staff record courier and tracking number by hand |
 | Platform admin screens | **Not built.** Stores are created with the commands below |
 
@@ -38,6 +38,7 @@ Never commit `.env.local`.
 | `CRON_SECRET` | You: `openssl rand -hex 24` | Protects `/api/cron/expire-reservations` |
 | `PLATFORM_DOMAIN` | You | Stores live at `<slug>.<PLATFORM_DOMAIN>` (defaults to `localhost`) |
 | `DEV_STORE_SLUG` | You, development only | Store shown on plain `localhost` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Resend | Sends order emails, e.g. `EMAIL_FROM="Orders <orders@yourplatform.com>"` from a verified domain |
 
 ## Database
 
@@ -74,10 +75,11 @@ first). In the Razorpay dashboard they add a webhook to
 `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`.
 Payment success is accepted only from a signature verified on the server or a signed webhook.
 
-## Scheduled job
+## Scheduled jobs
 
-`vercel.json` calls `/api/cron/expire-reservations` every 5 minutes with
-`Authorization: Bearer <CRON_SECRET>`, returning abandoned checkouts' stock to sale.
+`vercel.json` calls two routes with `Authorization: Bearer <CRON_SECRET>`:
+`/api/cron/expire-reservations` every 5 minutes (returns abandoned checkouts' stock to sale) and
+`/api/cron/send-notifications` every minute (sends queued emails, retrying up to 5 times).
 Vercel's Hobby plan only runs crons daily; use Pro, or another scheduler.
 
 ## Tests
