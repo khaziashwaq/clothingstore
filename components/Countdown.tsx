@@ -27,7 +27,7 @@ export function Countdown({ target }: { target: string }) {
   }, [target]);
 
   if (remaining === 0) {
-    return <p className="text-lg text-white">The drop is live.</p>;
+    return <p className="font-title text-3xl text-white">The drop is live.</p>;
   }
 
   const left = remaining ?? 0;
@@ -41,11 +41,11 @@ export function Countdown({ target }: { target: string }) {
   return (
     <div role="timer" aria-label="Time until the next drop" className="grid grid-cols-4 gap-2">
       {units.map(({ label, value }) => (
-        <div key={label} className="glass flex min-w-16 flex-col items-center px-2 py-3 md:min-w-20">
-          <span className="text-2xl font-bold text-white tabular-nums md:text-3xl">
+        <div key={label} className="flex min-w-[4.5rem] flex-col items-center border border-white/20 bg-ink/30 px-2 py-4 md:min-w-28 md:py-6">
+          <span className="font-mono text-3xl font-bold text-white tabular-nums md:text-5xl">
             {remaining === null ? "--" : pad(value)}
           </span>
-          <span className="text-xs">{label}</span>
+          <span className="mono-label mt-1 text-white">{label}</span>
         </div>
       ))}
     </div>

@@ -24,7 +24,7 @@ export function HudBar({ logo }: { logo: ReactNode }) {
   }, []);
 
   return (
-    <header className="glass hud fixed inset-x-0 top-0 z-40 flex h-(--hud-height) items-center justify-between gap-3 border-x-0 border-t-0 px-2 text-xs md:px-4">
+    <header className="glass hud fixed inset-x-0 top-0 z-40 flex h-(--hud-height) items-center justify-between gap-3 border-x-0 border-t-0 px-2 mono-label md:px-4">
       <div className="flex items-center gap-2">
         <Link href="/" aria-label="SSNCEE home" className="flex size-11 items-center justify-center">
           {logo}
@@ -47,7 +47,7 @@ export function HudBar({ logo }: { logo: ReactNode }) {
         <button
           type="button"
           onClick={open}
-          className="flex min-h-11 min-w-11 items-center justify-center px-1 tabular-nums hover:text-glow"
+          className="flex min-h-11 min-w-11 items-center justify-center px-1 uppercase tabular-nums hover:text-glow"
         >
           Bag ({items.length})
         </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { onReady } from "@/lib/ready";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ/*#0123456789";
 const DURATION = 1100;
@@ -14,7 +15,7 @@ export function ScrambleText({ text, className }: { text: string; className?: st
     if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let frame = 0;
-    const start = performance.now();
+    let start = 0;
     const step = (now: number) => {
       const revealed = Math.floor(((now - start) / DURATION) * text.length);
       node.textContent = [...text]
@@ -27,9 +28,13 @@ export function ScrambleText({ text, className }: { text: string; className?: st
       if (revealed < text.length) frame = requestAnimationFrame(step);
       else node.textContent = text;
     };
-    frame = requestAnimationFrame(step);
+    const stopWaiting = onReady(() => {
+      start = performance.now();
+      frame = requestAnimationFrame(step);
+    });
 
     return () => {
+      stopWaiting();
       cancelAnimationFrame(frame);
       node.textContent = text;
     };

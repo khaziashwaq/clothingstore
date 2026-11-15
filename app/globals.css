@@ -11,28 +11,17 @@
   --color-ink-soft: #3f3f42;
   --text-xs--line-height: 1.55;
   --text-sm--line-height: 1.6;
-  --font-display: var(--font-syncopate), "Arial Black", sans-serif;
+  --color-brand: #0070bc;
+  --font-display: var(--font-panchang), "Arial Black", sans-serif;
+  --font-subhead: var(--font-clash), "Arial", sans-serif;
+  --font-sans: var(--font-satoshi), "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --animate-marquee: marquee 38s linear infinite;
-  --animate-wordmark: wordmark 1.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  @keyframes marquee {
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-
-  @keyframes wordmark {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 6%, 0);
-    }
-  }
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
   --chrome: linear-gradient(135deg, #f5f5f5, #9a9a9a 40%, #ffffff 60%, #6b6b6b);
-  --chrome-rail: linear-gradient(180deg, #f5f5f5, #9a9a9a 40%, #ffffff 60%, #6b6b6b);
+  --chrome-rail: linear-gradient(180deg, #7b7b79, #b4b4b1 38%, #4d4d4b);
   --hud-height: 2.75rem;
   color-scheme: dark;
 }
@@ -67,7 +56,9 @@ body {
   background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
   background-size: 26px 26px;
   color: var(--color-concrete);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-feature-settings: "kern", "liga", "calt";
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -85,12 +76,6 @@ body {
   background-color: rgb(20 20 22 / 0.9);
 }
 
-.marquee:hover .animate-marquee,
-.marquee:focus-within .animate-marquee,
-.marquee[data-paused="true"] .animate-marquee {
-  animation-play-state: paused;
-}
-
 /* One focus ring on the garment itself, so it follows the lift and clears the label. */
 .closet-item button:focus-visible {
   outline: none;
@@ -103,11 +88,31 @@ body {
 
 @utility font-heading {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
-  line-height: 1.02;
+  line-height: 1.08;
   text-wrap: balance;
+}
+
+@utility font-title {
+  font-family: var(--font-subhead);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+@utility mono-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility text-section {
+  font-size: clamp(2.1rem, 6.6vw, 7rem);
 }
 
 @utility chrome-text {
@@ -185,6 +190,7 @@ html:has(dialog[open]) .cursor {
 .cursor__label {
   position: absolute;
   transform: translate(-50%, -50%);
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -243,7 +249,21 @@ html:has(dialog[open]) .cursor {
 }
 
 /* Closet rail: native swipe with snap points by default */
+/* The back of the closet. It's lit from above so the clothes have something to cast on. */
+.closet-wall {
+  background:
+    radial-gradient(ellipse 62% 88% at 50% 6%, rgb(255 244 228 / 0.2), transparent 74%),
+    linear-gradient(180deg, #33343a, #26272c 62%, #1a1b1f);
+  box-shadow: inset 0 26px 34px -18px rgb(0 0 0 / 0.65);
+}
+
+.garment-shadow {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.42)) drop-shadow(16px 26px 22px rgb(0 0 0 / 0.5));
+}
+
 .closet-viewport {
+  --garment: min(74vw, 50svh);
+  --slot: calc(var(--garment) * 0.58);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
@@ -261,7 +281,16 @@ html:has(dialog[open]) .cursor {
 }
 
 .closet-item {
-  width: min(66vw, 46svh);
+  width: var(--slot);
+}
+
+.closet-list {
+  padding-inline: calc(50vw - var(--slot) / 2);
+}
+
+.garment-body {
+  width: var(--garment);
+  margin-left: calc((var(--slot) - var(--garment)) / 2);
 }
 
 /* With a mouse, the rail drifts with page scroll and follows drag */
@@ -275,15 +304,144 @@ html:has(dialog[open]) .cursor {
 }
 
 @media (min-width: 768px) {
+  .closet-viewport {
+    --garment: min(clamp(250px, 25vw, 380px), 46svh);
+  }
+
+  .closet-list {
+    padding-inline: max(10vw, calc(var(--garment) * 0.75));
+  }
+
   .closet-item {
-    width: min(clamp(170px, 17vw, 250px), 40svh);
+    width: var(--slot);
   }
 }
 
+/* Logo as a mask, so it can take any fill */
+.logo-mark {
+  display: block;
+  aspect-ratio: 2391 / 1023;
+  -webkit-mask: url("/brand/logo.svg") center / contain no-repeat;
+  mask: url("/brand/logo.svg") center / contain no-repeat;
+  background: currentColor;
+}
+
+.logo-mark--chrome {
+  background: var(--chrome);
+}
+
+/* Hero */
+.hero-word {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15.8vw;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.hero-word--outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.55);
+}
+
+.hero-figure {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(180deg, #000 78%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(180deg, #000 78%, transparent);
+  mask-composite: intersect;
+}
+
+/* Preloader. The failsafe clears it even if scripts never run. */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  animation: preloader-failsafe 0s 6s forwards;
+}
+
+html[data-preloaded] .preloader {
+  display: none;
+}
+
+@keyframes preloader-failsafe {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Image unmask, driven by scroll where the browser supports it */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .img-reveal {
+      animation: unmask linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
+    .img-reveal > * {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+
+@keyframes unmask {
+  from {
+    clip-path: inset(14% 10% 14% 10%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    scale: 1.12;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* Frame text glitch on card hover */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .group:hover .frame-text {
+    animation: glitch 0.42s steps(2, end) 1;
+  }
+}
+
+@keyframes glitch {
+  0% {
+    text-shadow: 2px 0 var(--color-stamp), -2px 0 var(--color-glow);
+    translate: 1px 0;
+  }
+  35% {
+    text-shadow: -2px 0 var(--color-stamp), 2px 0 var(--color-glow);
+    translate: -1px 0;
+  }
+  70% {
+    text-shadow: 1px 0 var(--color-stamp), -1px 0 var(--color-glow);
+    translate: 0 1px;
+  }
+  100% {
+    text-shadow: none;
+    translate: 0;
+  }
+}
+
+.chrome-line {
+  width: fit-content;
+  padding-right: 0.06em;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee,
-  .animate-wordmark {
-    animation: none;
+  .preloader {
+    display: none;
   }
 
   .sheet,

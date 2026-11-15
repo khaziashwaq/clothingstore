@@ -38,7 +38,7 @@ export function Newsletter() {
 
   return (
     <form onSubmit={onSubmit} className="w-full max-w-md">
-      <label htmlFor="newsletter-email" className="text-sm text-white">
+      <label htmlFor="newsletter-email" className="font-title text-xl text-white">
         Get drop dates by email
       </label>
       <div className="mt-2 flex border border-white/20 focus-within:border-glow">
@@ -55,7 +55,7 @@ export function Newsletter() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="min-h-11 bg-white/10 px-4 text-xs font-bold text-white hover:bg-volt disabled:opacity-50"
+          className="min-h-11 bg-white/10 mono-label px-4 font-bold text-white hover:bg-brand disabled:opacity-50"
         >
           {status === "sending" ? "Signing up" : "Sign up"}
         </button>

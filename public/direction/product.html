@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSNCEE design direction: Product</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="bar bar--ink">
+  <a class="logo" href="index.html" aria-label="SSNCEE home" style="color:var(--cobalt)"><span class="mark"></span></a>
+  <nav class="nav" aria-label="Main"><a href="#" data-soon="Shop comes after you approve this direction.">Shop</a></nav>
+</header>
+<main id="main" class="pdp">
+  <div class="gallery" data-stamp>
+    <ul class="gallery__track" data-track tabindex="0" aria-label="Product photos">
+      <li><img src="../products/black-hooded-puffer/1.jpg" alt="Black Yak Extreme Peak Down Puffer, front" width="1400" height="1750"></li>
+      <li><img src="../products/black-hooded-puffer/2.jpg" alt="Close-up of the puffer's quilting and chest badge" width="1400" height="1750" loading="lazy"></li>
+    </ul>
+    <p class="one display">1 of 1</p>
+    <p class="count" data-count aria-hidden="true">1 / 2</p>
+    <span class="stamp display" hidden data-sold-stamp>Sold</span>
+  </div>
+  <div class="info">
+    <p class="brand">Black Yak</p>
+    <h1 class="display">Extreme Peak Down Puffer</h1>
+    <p class="price">₹6,499</p>
+    <p class="facts"><span><strong>Fits M/L</strong></span><span>Relaxed</span></p>
+    <table>
+      <caption>Measurements</caption>
+      <tr><th scope="row">Chest</th><td>46"</td></tr>
+      <tr><th scope="row">Length</th><td>26.5"</td></tr>
+    </table>
+    <p class="note"><strong>Condition</strong>Minor scuff on the left cuff, reflected in price.<br>Item is pre-owned, condition as shown in pictures</p>
+    <p class="steps"><strong>DM it. Held for 2 minutes.</strong> Prepaid only, no cash on delivery. Ships worldwide with tracking.</p>
+    <div class="cta">
+      <a class="cop display" href="https://ig.me/m/ssncee" target="_blank" rel="noreferrer">Cop it</a>
+      <p class="gone"><span>Gone. Next drop in</span><span class="tick" data-tick>00:00:00</span></p>
+    </div>
+    <p class="preview small">Preview: <a href="?sold=1">Sold state</a><a href="product.html">Available state</a></p>
+  </div>
+</main>
+<div class="toast" role="status"></div>
+<script src="app.js"></script>
+<script>
+  if (new URLSearchParams(location.search).get("sold") === "1") {
+    document.querySelector("[data-sold-stamp]").hidden = false;
+    document.querySelector("[data-stamp]").classList.add("is-sold");
+  }
+</script>
+</body>
+</html>

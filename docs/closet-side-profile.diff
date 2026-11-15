@@ -1,0 +1,1372 @@
+diff -ruN lib/3d/contour.test.ts lib/3d/contour.test.ts
+--- lib/3d/contour.test.ts	1970-01-01 05:30:00
++++ lib/3d/contour.test.ts	2026-11-15 20:03:23
+@@ -0,0 +1,53 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { loopArea, orientLoops, resampleLoop, traceContours } from "./contour.ts";
++
++const grid = (w: number, h: number, inside: (x: number, y: number) => boolean) => {
++  const alpha = new Uint8Array(w * h);
++  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) alpha[y * w + x] = inside(x, y) ? 255 : 0;
++  return alpha;
++};
++
++test("traces one closed loop around a block", () => {
++  const alpha = grid(9, 9, (x, y) => x >= 2 && x <= 6 && y >= 2 && y <= 6);
++  const loops = traceContours(alpha, 9, 9);
++  assert.equal(loops.length, 1);
++  for (const [x, y] of loops[0]) {
++    assert.ok(x >= 1.4 && x <= 6.6 && y >= 1.4 && y <= 6.6);
++  }
++  // Pixel centres 2…6 with the boundary halfway out: a 5×5 square, less its cut corners.
++  assert.ok(Math.abs(Math.abs(loopArea(loops[0])) - 25) < 1);
++});
++
++test("traces separate shapes separately, including at the image border", () => {
++  const alpha = grid(10, 6, (x) => x <= 2 || x >= 7);
++  assert.equal(traceContours(alpha, 10, 6).length, 2);
++});
++
++test("orientLoops puts the outside on the right of travel", () => {
++  const alpha = grid(9, 9, (x, y) => x >= 2 && x <= 6 && y >= 2 && y <= 6);
++  const inside = (x: number, y: number) => x >= 1.5 && x <= 6.5 && y >= 1.5 && y <= 6.5;
++  const [loop] = orientLoops(traceContours(alpha, 9, 9), inside);
++  for (let i = 0; i < loop.length; i++) {
++    const [ax, ay] = loop[i];
++    const [bx, by] = loop[(i + 1) % loop.length];
++    const len = Math.hypot(bx - ax, by - ay) || 1;
++    // Right of travel in y-down pixel space.
++    const nx = -(by - ay) / len;
++    const ny = (bx - ax) / len;
++    const mx = (ax + bx) / 2 + nx * 0.4;
++    const my = (ay + by) / 2 + ny * 0.4;
++    assert.ok(!inside(mx, my), `point ${i} faces inward`);
++  }
++});
++
++test("resampleLoop spaces points evenly", () => {
++  const square: [number, number][] = [
++    [0, 0],
++    [4, 0],
++    [4, 4],
++    [0, 4],
++  ];
++  const out = resampleLoop(square, 1);
++  assert.equal(out.length, 16);
++});
+diff -ruN lib/3d/contour.ts lib/3d/contour.ts
+--- lib/3d/contour.ts	1970-01-01 05:30:00
++++ lib/3d/contour.ts	2026-11-15 20:03:23
+@@ -0,0 +1,160 @@
++/** Outline tracing for garment cut-outs. Coordinates are in pixels, y down. */
++
++export type Point = [number, number];
++
++/** Edges of a marching-squares cell that the outline crosses, by corner case (tl 8, tr 4, br 2, bl 1). */
++type Edge = "top" | "right" | "bottom" | "left";
++const CASES: Record<number, [Edge, Edge][]> = {
++  1: [["left", "bottom"]],
++  2: [["bottom", "right"]],
++  3: [["left", "right"]],
++  4: [["top", "right"]],
++  5: [["top", "right"], ["left", "bottom"]],
++  6: [["top", "bottom"]],
++  7: [["top", "left"]],
++  8: [["top", "left"]],
++  9: [["top", "bottom"]],
++  10: [["top", "left"], ["bottom", "right"]],
++  11: [["top", "right"]],
++  12: [["left", "right"]],
++  13: [["bottom", "right"]],
++  14: [["left", "bottom"]],
++};
++
++/**
++ * Closed outlines where `alpha` crosses `threshold`, by marching squares over pixel
++ * centres. Pixels past the image border count as outside, so every outline closes.
++ */
++export function traceContours(alpha: ArrayLike<number>, width: number, height: number, threshold = 128): Point[][] {
++  const value = (x: number, y: number) => (x < 0 || y < 0 || x >= width || y >= height ? 0 : alpha[y * width + x]);
++  const points = new Map<string, Point>();
++  const links = new Map<string, string[]>();
++
++  const crossing = (ax: number, ay: number, bx: number, by: number): Point => {
++    const va = value(ax, ay);
++    const vb = value(bx, by);
++    const t = va === vb ? 0.5 : (threshold - va) / (vb - va);
++    return [ax + (bx - ax) * t, ay + (by - ay) * t];
++  };
++  const edgeKey = (x: number, y: number, edge: Edge) => {
++    switch (edge) {
++      case "top":
++        return { key: `h${x},${y}`, at: () => crossing(x, y, x + 1, y) };
++      case "bottom":
++        return { key: `h${x},${y + 1}`, at: () => crossing(x, y + 1, x + 1, y + 1) };
++      case "left":
++        return { key: `v${x},${y}`, at: () => crossing(x, y, x, y + 1) };
++      case "right":
++        return { key: `v${x + 1},${y}`, at: () => crossing(x + 1, y, x + 1, y + 1) };
++    }
++  };
++  const link = (a: string, b: string) => {
++    links.set(a, [...(links.get(a) ?? []), b]);
++    links.set(b, [...(links.get(b) ?? []), a]);
++  };
++
++  for (let y = -1; y < height; y++) {
++    for (let x = -1; x < width; x++) {
++      const inside = (px: number, py: number) => (value(px, py) >= threshold ? 1 : 0);
++      const index = inside(x, y) * 8 + inside(x + 1, y) * 4 + inside(x + 1, y + 1) * 2 + inside(x, y + 1);
++      for (const [from, to] of CASES[index] ?? []) {
++        const a = edgeKey(x, y, from);
++        const b = edgeKey(x, y, to);
++        if (!points.has(a.key)) points.set(a.key, a.at());
++        if (!points.has(b.key)) points.set(b.key, b.at());
++        link(a.key, b.key);
++      }
++    }
++  }
++
++  // Every crossing joins exactly two segments, so walking the links traces closed loops.
++  const loops: Point[][] = [];
++  const seen = new Set<string>();
++  for (const start of links.keys()) {
++    if (seen.has(start)) continue;
++    const loop: Point[] = [];
++    let previous: string | null = null;
++    let current: string | undefined = start;
++    while (current && !seen.has(current)) {
++      seen.add(current);
++      loop.push(points.get(current)!);
++      const next: string | undefined = (links.get(current) ?? []).find((key) => key !== previous && !seen.has(key));
++      previous = current;
++      current = next;
++    }
++    if (loop.length >= 3) loops.push(loop);
++  }
++  return loops;
++}
++
++/** Signed area by the shoelace formula. */
++export function loopArea(loop: Point[]): number {
++  let area = 0;
++  for (let i = 0; i < loop.length; i++) {
++    const [ax, ay] = loop[i];
++    const [bx, by] = loop[(i + 1) % loop.length];
++    area += ax * by - bx * ay;
++  }
++  return area / 2;
++}
++
++/** Turns each loop so the outside of the shape is on the right of travel (y down). */
++export function orientLoops(loops: Point[][], inside: (x: number, y: number) => boolean): Point[][] {
++  return loops.map((loop) => {
++    let votes = 0;
++    const step = Math.max(1, Math.floor(loop.length / 24));
++    for (let i = 0; i < loop.length; i += step) {
++      const [ax, ay] = loop[i];
++      const [bx, by] = loop[(i + 1) % loop.length];
++      const len = Math.hypot(bx - ax, by - ay) || 1;
++      const mx = (ax + bx) / 2 - ((by - ay) / len) * 0.75;
++      const my = (ay + by) / 2 + ((bx - ax) / len) * 0.75;
++      votes += inside(mx, my) ? -1 : 1;
++    }
++    return votes >= 0 ? loop : [...loop].reverse();
++  });
++}
++
++/** Chaikin corner cutting: rounds off the stair-steps of a pixel outline. */
++export function smoothLoop(loop: Point[], iterations = 2): Point[] {
++  let current = loop;
++  for (let n = 0; n < iterations; n++) {
++    const next: Point[] = [];
++    for (let i = 0; i < current.length; i++) {
++      const [ax, ay] = current[i];
++      const [bx, by] = current[(i + 1) % current.length];
++      next.push([0.75 * ax + 0.25 * bx, 0.75 * ay + 0.25 * by], [0.25 * ax + 0.75 * bx, 0.25 * ay + 0.75 * by]);
++    }
++    current = next;
++  }
++  return current;
++}
++
++/** Evenly spaced points along a closed loop. */
++export function resampleLoop(loop: Point[], spacing: number): Point[] {
++  const lengths: number[] = [];
++  let total = 0;
++  for (let i = 0; i < loop.length; i++) {
++    const [ax, ay] = loop[i];
++    const [bx, by] = loop[(i + 1) % loop.length];
++    const length = Math.hypot(bx - ax, by - ay);
++    lengths.push(length);
++    total += length;
++  }
++  const count = Math.max(3, Math.round(total / spacing));
++  const out: Point[] = [];
++  let segment = 0;
++  let walked = 0;
++  for (let k = 0; k < count; k++) {
++    const target = (k * total) / count;
++    while (walked + lengths[segment] < target && segment < loop.length - 1) {
++      walked += lengths[segment];
++      segment++;
++    }
++    const t = lengths[segment] ? (target - walked) / lengths[segment] : 0;
++    const [ax, ay] = loop[segment];
++    const [bx, by] = loop[(segment + 1) % loop.length];
++    out.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
++  }
++  return out;
++}
+diff -ruN lib/3d/fabric.test.ts lib/3d/fabric.test.ts
+--- lib/3d/fabric.test.ts	2026-11-15 19:55:02
++++ lib/3d/fabric.test.ts	2026-11-15 20:03:23
+@@ -1,106 +1,159 @@
+ import assert from "node:assert/strict";
+ import { test } from "node:test";
+-import { createFabricGeometry } from "./fabric.ts";
++import { Vector3 } from "three";
++import {
++  DEPTH_FRACTION,
++  createFabricGeometry,
++  createGarmentForm,
++  createRimGeometry,
++  distanceField,
++  garmentTypeFor,
++  smoothstep,
++} from "./fabric.ts";
+ 
+ const W = 1;
+ const H = 1.2;
+ const SEG = 48;
++const row = (r: number, c: number) => r * (SEG + 1) + c;
++const mid = row(SEG / 2, SEG / 2);
++const near = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
+ 
+-const vertices = () => {
+-  const geometry = createFabricGeometry({ width: W, height: H, segments: SEG });
+-  const pos = geometry.getAttribute("position");
+-  return { geometry, pos, row: (r: number, c: number) => r * (SEG + 1) + c };
+-};
++test("garmentTypeFor: an explicit type wins, otherwise the category decides", () => {
++  assert.equal(garmentTypeFor({ type: "longsleeve", category: "Tees" }), "longsleeve");
++  assert.equal(garmentTypeFor({ category: "Puffers" }), "puffer");
++  assert.equal(garmentTypeFor({ category: "Tees" }), "tee");
++  assert.equal(garmentTypeFor({ category: "Jerseys" }), "jersey");
++  assert.equal(garmentTypeFor({ category: "Jackets" }), "jacket");
++  assert.equal(garmentTypeFor({ category: "Denim" }), "pants");
++  assert.equal(garmentTypeFor({ category: "Pants" }), "pants");
++});
+ 
+-test("hangs down from a top-centre origin that bulges forward", () => {
+-  const { pos, row } = vertices();
+-  const top = row(0, SEG / 2);
+-  assert.ok(Math.abs(pos.getX(top)) < 1e-6);
+-  assert.ok(Math.abs(pos.getY(top)) < 1e-6);
+-  assert.ok(pos.getZ(top) > 0);
++test("max depth is a share of garment height: tees thin, puffers thick", () => {
++  for (const type of ["tee", "jersey", "longsleeve", "pants"] as const) {
++    assert.ok(DEPTH_FRACTION[type] >= 0.02 && DEPTH_FRACTION[type] <= 0.03, type);
++  }
++  near(DEPTH_FRACTION.jacket, 0.06);
++  near(DEPTH_FRACTION.puffer, 0.12);
++  near(createGarmentForm({ type: "tee", width: W, height: H }).maxDepth, DEPTH_FRACTION.tee * H);
+ });
+ 
+-test("shoulders arc back toward the edges", () => {
+-  const { pos, row } = vertices();
+-  assert.ok(pos.getZ(row(0, 0)) < pos.getZ(row(0, SEG / 2)));
++test("smoothstep clamps and eases", () => {
++  assert.equal(smoothstep(0, 1, -1), 0);
++  assert.equal(smoothstep(0, 1, 2), 1);
++  near(smoothstep(0, 1, 0.5), 0.5);
+ });
+ 
+-test("keeps its size", () => {
+-  const { geometry } = vertices();
+-  geometry.computeBoundingBox();
+-  const box = geometry.boundingBox!;
+-  assert.ok(Math.abs(box.max.x - box.min.x - W) < W * 0.01);
+-  assert.ok(Math.abs(box.max.y - box.min.y - H) < H * 0.01);
++test("plateau profile: a thin rim at the edge, flat through the body", () => {
++  const form = createGarmentForm({ type: "jacket", width: W, height: H });
++  assert.ok(form.edgeWidth >= 0.03 * W && form.edgeWidth <= 0.05 * W);
++  const y = -0.5 * H;
++  near(form.halfDepthAt(0, y), form.rimRadius);
++  near(form.halfDepthAt(form.edgeWidth, y), form.maxDepth / 2);
++  near(form.halfDepthAt(3 * form.edgeWidth, y), form.maxDepth / 2);
++  assert.ok(form.rimRadius < form.maxDepth / 2);
+ });
+ 
+-test("never bulges behind the panel", () => {
+-  const { pos } = vertices();
+-  for (let i = 0; i < pos.count; i++) assert.ok(pos.getZ(i) >= 0);
++test("thick garments get a rounder rim, so the edge never sits recessed", () => {
++  const puffer = createGarmentForm({ type: "puffer", width: W, height: H });
++  const tee = createGarmentForm({ type: "tee", width: W, height: H });
++  assert.ok(puffer.rimRadius / (puffer.maxDepth / 2) > 0.6);
++  near(tee.rimRadius / (tee.maxDepth / 2), 0.35);
+ });
+ 
+-test("is left-right symmetric", () => {
+-  const { pos, row } = vertices();
+-  for (const r of [0, 10, 24, 40, SEG]) {
+-    for (let c = 0; c <= SEG / 2; c++) {
+-      assert.ok(Math.abs(pos.getZ(row(r, c)) - pos.getZ(row(r, SEG - c))) < 1e-6);
+-    }
+-  }
++test("the hem is a touch thicker than the body", () => {
++  const form = createGarmentForm({ type: "tee", width: W, height: H });
++  const body = form.halfDepthAt(1, -0.5 * H);
++  const hem = form.halfDepthAt(1, -0.99 * H);
++  assert.ok(hem > body && hem < body * 1.4);
+ });
+ 
+-import { Vector3 } from "three";
+-import { distanceField, edgeProfile, garmentDepth } from "./fabric.ts";
++test("only puffers get baffle ridges", () => {
++  const depths = (type: "puffer" | "jacket") => {
++    const form = createGarmentForm({ type, width: W, height: H });
++    return Array.from({ length: 40 }, (_, i) => form.halfDepthAt(1, -(0.2 + i * 0.01) * H));
++  };
++  const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs);
++  assert.ok(spread(depths("puffer")) > 0.005);
++  assert.ok(spread(depths("jacket")) < 1e-9);
++});
+ 
+-test("edgeProfile rounds from 0 at the edge to 1 at the radius", () => {
+-  assert.equal(edgeProfile(0, 0.1), 0);
+-  assert.equal(edgeProfile(0.1, 0.1), 1);
+-  assert.equal(edgeProfile(0.5, 0.1), 1);
+-  assert.ok(edgeProfile(0.05, 0.1) > 0.5 && edgeProfile(0.05, 0.1) < 1);
+-  assert.ok(edgeProfile(0.02, 0.1) < edgeProfile(0.04, 0.1));
++test("the hem flares out 1–2%, the shoulders don't", () => {
++  const form = createGarmentForm({ type: "tee", width: W, height: H });
++  const flare = form.surfaceAt(0.5, -H).x / 0.5;
++  assert.ok(flare >= 1.01 && flare <= 1.02, `flare ${flare}`);
++  near(form.surfaceAt(0.5, 0).x, 0.5);
+ });
+ 
+-test("distanceField measures pixels to the nearest outside pixel", () => {
+-  // 7×7 with a 5×5 opaque block in the middle.
+-  const w = 7;
+-  const alpha = new Uint8Array(w * w);
+-  for (let y = 1; y <= 5; y++) for (let x = 1; x <= 5; x++) alpha[y * w + x] = 255;
+-  const field = distanceField(alpha, w, w);
+-  assert.equal(field[0], 0);
+-  assert.equal(field[1 * w + 1], 1);
+-  assert.equal(field[3 * w + 3], 3);
+-  assert.ok(field[2 * w + 3] === 2);
++test("drape folds run vertically and stay subtle", () => {
++  const form = createGarmentForm({ type: "tee", width: W, height: H });
++  const zs = Array.from({ length: 41 }, (_, i) => form.surfaceAt(-0.4 + i * 0.02, -0.7 * H).z);
++  const spread = Math.max(...zs) - Math.min(...zs);
++  assert.ok(spread > 0.002 && spread < 0.03, `spread ${spread}`);
+ });
+ 
+-test("garmentDepth: puffers thickest, tees thinnest", () => {
+-  assert.ok(garmentDepth("Puffers") > garmentDepth("Jackets"));
+-  assert.ok(garmentDepth("Jackets") > garmentDepth("Tees"));
+-  assert.equal(garmentDepth("Tees"), garmentDepth("Jerseys"));
++const sheets = (type: "tee" | "puffer", distance: number) => {
++  const form = createGarmentForm({ type, width: W, height: H });
++  const options = { form, segments: SEG, segmentsY: SEG, distanceAt: () => distance };
++  return {
++    form,
++    front: createFabricGeometry({ ...options, side: "front" }),
++    back: createFabricGeometry({ ...options, side: "back" }),
++  };
++};
++
++test("front and back sheets sit maxDepth apart in the body", () => {
++  const { form, front, back } = sheets("tee", 0.5);
++  near(front.getAttribute("position").getZ(mid) - back.getAttribute("position").getZ(mid), form.maxDepth, 1e-4);
+ });
+ 
+-const shell = (side: "front" | "back") =>
+-  createFabricGeometry({
+-    width: W,
+-    height: H,
+-    segments: SEG,
+-    side,
+-    // Everything deeper than 0.2 from the left/right edges counts as "inside".
+-    thickness: { halfDepth: 0.05, distanceAt: (u) => Math.min(u, 1 - u) * W },
+-  });
++test("at the outline the sheets close down to the rim", () => {
++  const { form, front, back } = sheets("puffer", 0);
++  near(front.getAttribute("position").getZ(mid) - back.getAttribute("position").getZ(mid), 2 * form.rimRadius, 1e-4);
++});
+ 
+-test("front and back sheets meet at the outline and part inside it", () => {
+-  const front = shell("front").getAttribute("position");
+-  const back = shell("back").getAttribute("position");
+-  for (let i = 0; i < front.count; i++) assert.ok(front.getZ(i) >= back.getZ(i) - 1e-6);
+-  const edge = SEG * (SEG + 1) / 2; // left edge, mid-height
+-  assert.ok(Math.abs(front.getZ(edge) - back.getZ(edge)) < 1e-6);
+-  const middle = edge + SEG / 2;
+-  assert.ok(Math.abs(front.getZ(middle) - back.getZ(middle) - 0.1) < 1e-6);
++test("a tee is nearly flat from the side", () => {
++  const { front, back } = sheets("tee", 0.5);
++  const gap = front.getAttribute("position").getZ(mid) - back.getAttribute("position").getZ(mid);
++  assert.ok(gap < 0.03 * H);
+ });
+ 
+ test("the back sheet faces away from the camera", () => {
++  const { front, back } = sheets("tee", 0.5);
+   const n = new Vector3();
+-  const middle = (SEG * (SEG + 1)) / 2 + SEG / 2;
+-  n.fromBufferAttribute(shell("front").getAttribute("normal"), middle);
++  n.fromBufferAttribute(front.getAttribute("normal"), mid);
+   assert.ok(n.z > 0.9);
+-  n.fromBufferAttribute(shell("back").getAttribute("normal"), middle);
++  n.fromBufferAttribute(back.getAttribute("normal"), mid);
+   assert.ok(n.z < -0.9);
++});
++
++test("the rim is a half-round tube along the outline, no thicker than the rim radius", () => {
++  const form = createGarmentForm({ type: "jacket", width: W, height: H });
++  // A square outline, counter-clockwise in world space, so outward is to the right of travel.
++  const loop: [number, number][] = [
++    [-0.3, -0.9],
++    [0.3, -0.9],
++    [0.3, -0.3],
++    [-0.3, -0.3],
++  ];
++  const around = 8;
++  const rim = createRimGeometry(form, [loop], around);
++  const pos = rim.getAttribute("position");
++  assert.equal(pos.count, (loop.length + 1) * (around + 1));
++  for (let i = 0; i < pos.count; i++) {
++    const surface = form.surfaceAt(0, pos.getY(i));
++    assert.ok(Math.abs(pos.getZ(i)) <= form.rimRadius + Math.abs(surface.z) + 0.03);
++  }
++  rim.computeBoundingBox();
++  assert.ok(rim.boundingBox!.max.y <= -0.3 + form.rimRadius + 1e-6);
++  assert.ok(rim.boundingBox!.max.y > -0.3);
++});
++
++test("distanceField measures pixels to the nearest outside pixel", () => {
++  const w = 7;
++  const alpha = new Uint8Array(w * w);
++  for (let y = 1; y <= 5; y++) for (let x = 1; x <= 5; x++) alpha[y * w + x] = 255;
++  const field = distanceField(alpha, w, w);
++  assert.equal(field[0], 0);
++  assert.equal(field[1 * w + 1], 1);
++  assert.equal(field[3 * w + 3], 3);
+ });
+diff -ruN lib/3d/fabric.ts lib/3d/fabric.ts
+--- lib/3d/fabric.ts	2026-11-15 19:55:02
++++ lib/3d/fabric.ts	2026-11-15 20:03:23
+@@ -1,50 +1,122 @@
+-import { PlaneGeometry } from "three";
++import { BufferGeometry, Float32BufferAttribute, PlaneGeometry } from "three";
+ 
+-type Thickness = {
+-  /** Half the garment's depth through the body, in world units. */
+-  halfDepth: number;
+-  /** World-unit distance from (u, v) on the photo to the garment's outline. 0 outside it. */
+-  distanceAt: (u: number, v: number) => number;
++/** What kind of garment hangs on the rail. Decides how thick it is and how it drapes. */
++export type GarmentType = "tee" | "longsleeve" | "jersey" | "shirt" | "jacket" | "puffer" | "pants";
++
++/** Total front-to-back depth through the body, as a share of the garment's height. */
++export const DEPTH_FRACTION: Record<GarmentType, number> = {
++  tee: 0.025,
++  longsleeve: 0.025,
++  jersey: 0.025,
++  shirt: 0.03,
++  jacket: 0.06,
++  puffer: 0.12,
++  // Folded over the hanger bar.
++  pants: 0.03,
+ };
+ 
+-type FabricOptions = {
+-  width: number;
+-  height: number;
+-  /** Columns across. Rows default to the same count. */
+-  segments?: number;
+-  segmentsY?: number;
+-  /** How far the shoulders arc forward at the centre of the top edge. */
+-  shoulderArc?: number;
+-  /** How far the body bellies forward around mid-height. */
+-  belly?: number;
+-  /** Gives the garment depth: the front sheet sits forward, the back sheet behind. */
+-  thickness?: Thickness;
+-  side?: "front" | "back";
++/** How deep the vertical drape folds run, as a share of garment width. */
++const FOLD_DEPTH: Record<GarmentType, number> = {
++  tee: 0.004,
++  longsleeve: 0.004,
++  jersey: 0.0035,
++  shirt: 0.004,
++  jacket: 0.003,
++  puffer: 0.002,
++  pants: 0.004,
+ };
+ 
+-/** Body depth through a garment hanging on a rail, by category, in world units (1 ≈ garment width). */
+-const DEPTH: Record<string, number> = {
+-  Puffers: 0.22,
+-  Jackets: 0.14,
+-  Tees: 0.08,
+-  Jerseys: 0.08,
+-  Pants: 0.08,
+-  Denim: 0.08,
++const CATEGORY_TYPE: Record<string, GarmentType> = {
++  Tees: "tee",
++  Jerseys: "jersey",
++  Knits: "longsleeve",
++  Jackets: "jacket",
++  Puffers: "puffer",
++  Pants: "pants",
++  Denim: "pants",
+ };
+ 
+-export const garmentDepth = (category: string): number => DEPTH[category] ?? 0.1;
++export const garmentTypeFor = (product: { type?: GarmentType; category: string }): GarmentType =>
++  product.type ?? CATEGORY_TYPE[product.category] ?? "shirt";
+ 
++export const smoothstep = (edge0: number, edge1: number, x: number): number => {
++  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
++  return t * t * (3 - 2 * t);
++};
++
++/** Vertical gap between a puffer's stitched baffles, as a share of its height. */
++const BAFFLE = 0.085;
++/** How far the hem flares out past the shoulders' width. */
++const HEM_FLARE = 0.015;
++
++export type GarmentForm = {
++  type: GarmentType;
++  width: number;
++  height: number;
++  /** Total depth through the body, front to back. */
++  maxDepth: number;
++  /** Radius of the rolled rim that closes the front and back at the outline. */
++  rimRadius: number;
++  /** How far in from the outline the depth reaches full. */
++  edgeWidth: number;
++  /** Half the depth at a point `distance` in from the outline, at height y (0 at the top, −height at the hem). */
++  halfDepthAt: (distance: number, y: number) => number;
++  /** Where the garment's centre surface sits for a point (x, y) of the photo: flared x and draped z. */
++  surfaceAt: (x: number, y: number) => { x: number; z: number };
++};
++
+ /**
+- * A quarter-circle round-over: 0 at the outline, rising to 1 once `distance`
+- * reaches `radius`. Edges come out rounded, and the body stays flat rather than
+- * puffing up, which is what made earlier generated garments look lumpy.
++ * How a garment hangs: flat through the body with a tight rolled edge, shoulders
++ * rounded over the hanger, the body straight down, and the hem flaring slightly.
+  */
+-export const edgeProfile = (distance: number, radius: number): number => {
+-  if (radius <= 0) return distance > 0 ? 1 : 0;
+-  const t = Math.min(1, Math.max(0, distance / radius));
+-  return Math.sqrt(1 - (1 - t) * (1 - t));
+-};
++export function createGarmentForm({
++  type,
++  width,
++  height,
++  hangerHalf = 0.28 * width,
++  seed = 0,
++}: {
++  type: GarmentType;
++  width: number;
++  height: number;
++  /** Half the hanger's width, which the shoulders round over. */
++  hangerHalf?: number;
++  /** Shifts the drape folds so no two garments match. */
++  seed?: number;
++}): GarmentForm {
++  const maxDepth = DEPTH_FRACTION[type] * height;
++  const half = maxDepth / 2;
++  const edgeWidth = 0.04 * width;
++  // Roughly a half-round edge: the faces roll in by about half the edge width to meet
++  // the rim. On thick garments a small rim would sit recessed, like a channel.
++  const rimRadius = Math.max(0.35 * half, half - 0.5 * edgeWidth);
++  const fold = FOLD_DEPTH[type] * width;
++  const wavelength = 0.17 * width;
++  const shoulderLift = 0.03 * width;
+ 
++  const halfDepthAt = (distance: number, y: number) => {
++    const down = Math.min(1, Math.max(0, -y / height));
++    const hem = 1 + 0.25 * smoothstep(0.85, 1, down);
++    // Puffers swell gently between stitched baffles; a deeper ridge reads as corrugated.
++    const ridge = type === "puffer" ? 0.88 + 0.12 * Math.sin((Math.PI * down) / BAFFLE) ** 2 : 1;
++    return rimRadius + (half * hem * ridge - rimRadius) * smoothstep(0, edgeWidth, distance);
++  };
++
++  const surfaceAt = (x: number, y: number) => {
++    const down = Math.min(1, Math.max(0, -y / height));
++    // Shoulders round forward over the hanger's arms, most at the hook.
++    const across = Math.max(0, 1 - (x / hangerHalf) ** 2);
++    const shoulders = shoulderLift * across * (1 - smoothstep(0, 0.2, down));
++    // Low, vertical folds that deepen toward the hem as the fabric hangs.
++    const folds =
++      fold * Math.sin((2 * Math.PI * x) / wavelength + seed) * smoothstep(0.1, 0.7, down) +
++      0.5 * fold * Math.sin((2 * Math.PI * x) / (0.53 * wavelength) + 1.7 * seed) * smoothstep(0.3, 1, down);
++    return { x: x * (1 + HEM_FLARE * down * down), z: shoulders + folds };
++  };
++
++  return { type, width, height, maxDepth, rimRadius, edgeWidth, halfDepthAt, surfaceAt };
++}
++
+ /**
+  * Chamfer distance (in pixels) from every opaque pixel to the nearest transparent
+  * one. Pixels past the image border count as transparent.
+@@ -74,40 +146,35 @@
+ }
+ 
+ /**
+- * A photo sheet shaped like fabric on a hanger: an arc across the shoulders and a
+- * soft belly that fades toward the hem. The origin is the top centre, where the
+- * hanger holds it, and the sheet hangs down −Y with its front facing +Z.
+- *
+- * With `thickness`, call it once per side: the front sheet sits forward and the
+- * back sheet behind, and the two meet exactly at the outline, so together they
+- * close into one garment with rounded edges.
++ * One face of a garment: the photo sheet, hung from its top centre (the hanger's
++ * attach point) down −Y, shaped by `form`. Front faces +Z, back faces −Z.
+  */
+ export function createFabricGeometry({
+-  width,
+-  height,
++  form,
++  side,
+   segments = 48,
+   segmentsY = segments,
+-  shoulderArc = 0.06 * width,
+-  belly = 0.04 * width,
+-  thickness,
+-  side = "front",
+-}: FabricOptions): PlaneGeometry {
+-  const geometry = new PlaneGeometry(width, height, segments, segmentsY);
+-  geometry.translate(0, -height / 2, 0);
++  distanceAt = () => Infinity,
++}: {
++  form: GarmentForm;
++  side: "front" | "back";
++  segments?: number;
++  segmentsY?: number;
++  /** World-unit distance from (u, v) on the photo to its outline. */
++  distanceAt?: (u: number, v: number) => number;
++}): PlaneGeometry {
++  const geometry = new PlaneGeometry(form.width, form.height, segments, segmentsY);
++  geometry.translate(0, -form.height / 2, 0);
+ 
+   const pos = geometry.getAttribute("position");
+   const uv = geometry.getAttribute("uv");
+   const sign = side === "front" ? 1 : -1;
+   for (let i = 0; i < pos.count; i++) {
+-    const across = (2 * pos.getX(i)) / width; // −1 … 1
+-    const down = Math.min(1, Math.max(0, -pos.getY(i) / height)); // 0 at the top … 1 at the hem
+-    const round = 1 - across * across;
+-    const shoulders = shoulderArc * round * (1 - down) ** 2;
+-    const body = belly * Math.sin(Math.PI * down) * (1 - 0.5 * down) * (0.5 + 0.5 * round);
+-    const depth = thickness
+-      ? thickness.halfDepth * edgeProfile(thickness.distanceAt(uv.getX(i), uv.getY(i)), thickness.halfDepth)
+-      : 0;
+-    pos.setZ(i, shoulders + body + sign * depth);
++    const x = pos.getX(i);
++    const y = pos.getY(i);
++    const surface = form.surfaceAt(x, y);
++    const depth = form.halfDepthAt(distanceAt(uv.getX(i), uv.getY(i)), y);
++    pos.setXYZ(i, surface.x, y, surface.z + sign * depth);
+   }
+   pos.needsUpdate = true;
+ 
+@@ -124,6 +191,59 @@
+     }
+   }
+ 
++  geometry.computeVertexNormals();
++  return geometry;
++}
++
++/**
++ * The rolled edge that closes a garment's front and back: a half-round tube along
++ * each outline loop. Loops are in garment space (y up), turned so the outside is
++ * on the right of travel. U runs along the edge, V around the roll.
++ */
++export function createRimGeometry(form: GarmentForm, loops: [number, number][][], around = 8): BufferGeometry {
++  const positions: number[] = [];
++  const uvs: number[] = [];
++  const indices: number[] = [];
++  const r = form.rimRadius;
++
++  for (const loop of loops) {
++    const n = loop.length;
++    if (n < 3) continue;
++    const base = positions.length / 3;
++    let travelled = 0;
++    for (let i = 0; i <= n; i++) {
++      const [x, y] = loop[i % n];
++      const [px, py] = loop[(i - 1 + n) % n];
++      const [nx2, ny2] = loop[(i + 1) % n];
++      if (i > 0) travelled += Math.hypot(x - px, y - py);
++      // Outward: the right of travel, averaged over the two neighbouring segments.
++      let ox = ny2 - py;
++      let oy = -(nx2 - px);
++      const len = Math.hypot(ox, oy) || 1;
++      ox /= len;
++      oy /= len;
++      const surface = form.surfaceAt(x, y);
++      for (let j = 0; j <= around; j++) {
++        const theta = -Math.PI / 2 + (Math.PI * j) / around;
++        const out = r * Math.cos(theta);
++        positions.push(surface.x + ox * out, y + oy * out, surface.z + r * Math.sin(theta));
++        // World units both ways, so the weave matches the front and back.
++        uvs.push(travelled, (j / around) * Math.PI * r);
++      }
++    }
++    for (let i = 0; i < n; i++) {
++      for (let j = 0; j < around; j++) {
++        const a = base + i * (around + 1) + j;
++        const b = a + around + 1;
++        indices.push(a, b, a + 1, b, b + 1, a + 1);
++      }
++    }
++  }
++
++  const geometry = new BufferGeometry();
++  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
++  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
++  geometry.setIndex(indices);
+   geometry.computeVertexNormals();
+   return geometry;
+ }
+diff -ruN lib/3d/rail.ts lib/3d/rail.ts
+--- lib/3d/rail.ts	2026-11-15 19:55:02
++++ lib/3d/rail.ts	2026-11-15 20:03:23
+@@ -1,7 +1,12 @@
+ /** Pure layout and pose maths for the 3D closet rail. No three.js or DOM here. */
+ 
+-/** How far a resting garment is turned away from the camera, so only its edge shows (82°). */
+-export const SIDE_ANGLE = (82 * Math.PI) / 180;
++/**
++ * How far a resting garment is turned away from the camera (72°): mostly side-on,
++ * but with a sliver of the print showing, so the thin side reads as fabric.
++ */
++export const SIDE_ANGLE = (72 * Math.PI) / 180;
++/** The debug side view (press D): exactly side-on, to check every garment's thickness. */
++export const DEBUG_SIDE_ANGLE = Math.PI / 2;
+ /** Distance between hooks on the rod, in world units. */
+ export const GARMENT_SPACING = 0.55;
+ export const ACTIVE_SCALE = 1.15;
+diff -ruN data/products.ts data/products.ts
+--- data/products.ts	2026-11-15 19:55:02
++++ data/products.ts	2026-11-15 20:03:23
+@@ -1,3 +1,7 @@
++import type { GarmentType } from "@/lib/3d/fabric";
++
++export type { GarmentType };
++
+ export const CATEGORIES = [
+   "Puffers",
+   "Jackets",
+@@ -37,6 +41,8 @@
+   images: string[];
+   /** Hangs on the Digital Closet rail. */
+   closet?: boolean;
++  /** How it hangs in the 3D closet: decides its thickness and drape. Falls back to the category. */
++  type?: GarmentType;
+   /** Has a hood, so the closet hanger sits lower, inside the shoulders. */
+   hooded?: boolean;
+   /** Photo 1 already has the SSNCEE line printed on it, so skip the overlay. */
+@@ -67,17 +73,17 @@
+ });
+ 
+ export const products: Product[] = [
+-  product({ id: "acne-studios-sprayed-1996-logo-tee", post: "post04_DfcQ2r6E6RH", photos: 6, brand: "Acne Studios", name: "Sprayed 1996 Logo T-Shirt", shortName: "Sprayed 1996 Logo Tee", category: "Tees", price: 5500, size: "Fits M", fit: "Relaxed", notes: "Cornflower blue.", measurements: { chest: 46, length: 27.5 }, closet: true }),
+-  product({ id: "the-north-face-700-fill-down-puffer", post: "post05_DfcQsyYE9KW", photos: 7, brand: "The North Face", name: "700-Fill Pertex Quantum Down Puffer", shortName: "700-Fill Down Puffer", category: "Puffers", price: 4500, size: "Fits S", fit: "Regular", measurements: { pitToPit: 20, length: 24.5 }, closet: true, hooded: true }),
+-  product({ id: "bering-blouson-moto-femme-jacket", post: "post06_DfcQgoiE8jH", photos: 6, brand: "Bering", name: "Blouson Moto Bering Femme Riding Jacket", shortName: "Blouson Moto Femme", category: "Jackets", price: 4500, size: "Fits S", fit: "Regular Cropped", measurements: { pitToPit: 20.5, length: 23.5 }, closet: true }),
+-  product({ id: "stussy-world-tour-polo-ls", post: "post08_DfcQK0Jk2Wo", photos: 6, brand: "Stüssy", name: "World Tour Polo Long Sleeve T-Shirt", shortName: "World Tour Polo L/S", category: "Tees", price: 4300, size: "Fits S/M", fit: "Regular", measurements: { chest: 46, length: 26.5 }, closet: true }),
+-  product({ id: "adidas-ac-milan-1998-99-home-jersey", post: "post13_DfcPRLAk1t_", photos: 8, brand: "Adidas", name: "Vintage AC Milan 1998–99 Home Jersey", shortName: "AC Milan 1998–99 Home", category: "Jerseys", price: 2600, size: "Fits S", fit: "Regular", measurements: { chest: 40, length: 28 }, closet: true }),
+-  product({ id: "ripen-cargo-pants", post: "post16_DfcOl7Pk8nL", photos: 6, brand: "Ripen", name: "Cargo Pants", category: "Pants", price: 1350, size: 'Waist 26"', fit: "Relaxed", measurements: { waist: 26, length: 43 }, closet: true }),
+-  product({ id: "nice-ghost-club-hooded-puffer", post: "post17_DfcOW57EzBz", photos: 5, brand: "Nice Ghost Club", name: "Hooded Puffer Jacket", category: "Puffers", price: 4500, size: "Fits M/L", fit: "Regular", measurements: { pitToPit: 27, length: 26.5 }, closet: true, hooded: true }),
+-  product({ id: "jack-wolfskin-hardshell-jacket", post: "post19_DfcOD6jE6Iw", photos: 7, brand: "Jack Wolfskin", name: "Hardshell Jacket", category: "Jackets", price: 3500, size: "Fits S", fit: "Regular", notes: "Minor fading.", measurements: { pitToPit: 24, length: 26 }, closet: true }),
+-  product({ id: "zavanas-bomber-jacket", post: "post23_DfcNVjKkz2R", photos: 6, brand: "Zavanas", name: "Bomber Jacket", category: "Jackets", price: 3500, size: "Fits L", fit: "Relaxed", measurements: { pitToPit: 29.5, length: 27.5 }, closet: true }),
+-  product({ id: "s-bin-jeans", post: "post25_DfcNAgLk3jp", photos: 5, brand: "S-BIN", name: "Jeans", category: "Denim", price: 1450, size: 'Waist 26"', fit: "Barrel Fit", measurements: { waist: 26, length: 39 }, closet: true }),
+-  product({ id: "saint-michael-going-ls-tee", post: "post32_DfcMCaZE8VR", photos: 7, brand: "SAINT Michael", name: "“Going” Long-Sleeve Tee", category: "Tees", price: 6000, size: "Fits M", fit: "Regular", measurements: { chest: 46, length: 29 }, closet: true }),
++  product({ id: "acne-studios-sprayed-1996-logo-tee", post: "post04_DfcQ2r6E6RH", photos: 6, brand: "Acne Studios", name: "Sprayed 1996 Logo T-Shirt", shortName: "Sprayed 1996 Logo Tee", category: "Tees", price: 5500, size: "Fits M", fit: "Relaxed", notes: "Cornflower blue.", measurements: { chest: 46, length: 27.5 }, closet: true, type: "longsleeve" }),
++  product({ id: "the-north-face-700-fill-down-puffer", post: "post05_DfcQsyYE9KW", photos: 7, brand: "The North Face", name: "700-Fill Pertex Quantum Down Puffer", shortName: "700-Fill Down Puffer", category: "Puffers", price: 4500, size: "Fits S", fit: "Regular", measurements: { pitToPit: 20, length: 24.5 }, closet: true, type: "puffer", hooded: true }),
++  product({ id: "bering-blouson-moto-femme-jacket", post: "post06_DfcQgoiE8jH", photos: 6, brand: "Bering", name: "Blouson Moto Bering Femme Riding Jacket", shortName: "Blouson Moto Femme", category: "Jackets", price: 4500, size: "Fits S", fit: "Regular Cropped", measurements: { pitToPit: 20.5, length: 23.5 }, closet: true, type: "jacket" }),
++  product({ id: "stussy-world-tour-polo-ls", post: "post08_DfcQK0Jk2Wo", photos: 6, brand: "Stüssy", name: "World Tour Polo Long Sleeve T-Shirt", shortName: "World Tour Polo L/S", category: "Tees", price: 4300, size: "Fits S/M", fit: "Regular", measurements: { chest: 46, length: 26.5 }, closet: true, type: "longsleeve" }),
++  product({ id: "adidas-ac-milan-1998-99-home-jersey", post: "post13_DfcPRLAk1t_", photos: 8, brand: "Adidas", name: "Vintage AC Milan 1998–99 Home Jersey", shortName: "AC Milan 1998–99 Home", category: "Jerseys", price: 2600, size: "Fits S", fit: "Regular", measurements: { chest: 40, length: 28 }, closet: true, type: "jersey" }),
++  product({ id: "ripen-cargo-pants", post: "post16_DfcOl7Pk8nL", photos: 6, brand: "Ripen", name: "Cargo Pants", category: "Pants", price: 1350, size: 'Waist 26"', fit: "Relaxed", measurements: { waist: 26, length: 43 }, closet: true, type: "pants" }),
++  product({ id: "nice-ghost-club-hooded-puffer", post: "post17_DfcOW57EzBz", photos: 5, brand: "Nice Ghost Club", name: "Hooded Puffer Jacket", category: "Puffers", price: 4500, size: "Fits M/L", fit: "Regular", measurements: { pitToPit: 27, length: 26.5 }, closet: true, type: "puffer", hooded: true }),
++  product({ id: "jack-wolfskin-hardshell-jacket", post: "post19_DfcOD6jE6Iw", photos: 7, brand: "Jack Wolfskin", name: "Hardshell Jacket", category: "Jackets", price: 3500, size: "Fits S", fit: "Regular", notes: "Minor fading.", measurements: { pitToPit: 24, length: 26 }, closet: true, type: "jacket" }),
++  product({ id: "zavanas-bomber-jacket", post: "post23_DfcNVjKkz2R", photos: 6, brand: "Zavanas", name: "Bomber Jacket", category: "Jackets", price: 3500, size: "Fits L", fit: "Relaxed", measurements: { pitToPit: 29.5, length: 27.5 }, closet: true, type: "jacket" }),
++  product({ id: "s-bin-jeans", post: "post25_DfcNAgLk3jp", photos: 5, brand: "S-BIN", name: "Jeans", category: "Denim", price: 1450, size: 'Waist 26"', fit: "Barrel Fit", measurements: { waist: 26, length: 39 }, closet: true, type: "pants" }),
++  product({ id: "saint-michael-going-ls-tee", post: "post32_DfcMCaZE8VR", photos: 7, brand: "SAINT Michael", name: "“Going” Long-Sleeve Tee", category: "Tees", price: 6000, size: "Fits M", fit: "Regular", measurements: { chest: 46, length: 29 }, closet: true, type: "longsleeve" }),
+ 
+   // In the posts but not in the price list yet. Named from the labels in the photos.
+   product({ id: "the-north-face-mountain-jacket", post: "post29_DfcMbn_E8ZL", photos: 7, brand: "The North Face", name: "White and Black Mountain Jacket", category: "Jackets", size: "Ask in DM", fit: null }),
+diff -ruN components/closet/three/ClosetScene.tsx components/closet/three/ClosetScene.tsx
+--- components/closet/three/ClosetScene.tsx	2026-11-15 19:55:02
++++ components/closet/three/ClosetScene.tsx	2026-11-15 20:03:23
+@@ -20,7 +20,7 @@
+ import { CanvasTexture, NeutralToneMapping, RepeatWrapping, SRGBColorSpace, Vector3, type Camera, type Group } from "three";
+ import { garmentTitle } from "@/components/closet/Garment";
+ import type { Product } from "@/data/products";
+-import { garmentDepth } from "@/lib/3d/fabric";
++import { DEPTH_FRACTION, garmentTypeFor } from "@/lib/3d/fabric";
+ import { packedPositions, railExtent, railOffset } from "@/lib/3d/rail";
+ import { formatPrice } from "@/lib/site";
+ import { useReducedMotionSafe } from "@/lib/useReducedMotionSafe";
+@@ -97,6 +97,8 @@
+   const [detail, setDetail] = useState<number | null>(null);
+   const [detailClosing, setDetailClosing] = useState(false);
+   const [inView, setInView] = useState(true);
++  // Debug: press D to turn every garment exactly side-on and check its thickness.
++  const [sideView, setSideView] = useState(false);
+   const garments = useRef<(Group | null)[]>([]);
+   const view = useRef<{ camera: Camera; canvas: HTMLCanvasElement } | null>(null);
+   const caption = useRef<HTMLDivElement>(null);
+@@ -133,7 +135,8 @@
+ 
+   // Packed tight: each garment takes its own width on the rail, thicker ones more.
+   const xs = useMemo(
+-    () => packedPositions(products.map((product) => railExtent(garmentDepth(product.category)))),
++    // Garments are about one unit tall, so a depth fraction is close to their depth in world units.
++    () => packedPositions(products.map((product) => railExtent(DEPTH_FRACTION[garmentTypeFor(product)]))),
+     [products],
+   );
+   const length = xs.length ? xs[xs.length - 1] - xs[0] : 0;
+@@ -146,6 +149,18 @@
+     node.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+   }, []);
+ 
++  useEffect(() => {
++    const onKey = (event: globalThis.KeyboardEvent) => {
++      if (event.key !== "d" && event.key !== "D") return;
++      if (event.metaKey || event.ctrlKey || event.altKey || detail !== null) return;
++      const target = event.target;
++      if (target instanceof Element && target.closest("input, textarea, select, [contenteditable]")) return;
++      setSideView((on) => !on);
++    };
++    window.addEventListener("keydown", onKey);
++    return () => window.removeEventListener("keydown", onKey);
++  }, [detail]);
++
+   // Page scroll drifts the rail, as the 2D rail does.
+   useEffect(() => {
+     const node = wrapper.current;
+@@ -366,9 +381,10 @@
+                     product={product}
+                     index={index}
+                     baseX={xs[index]}
+-                    activeIndex={activeIndex}
++                    activeIndex={sideView ? null : activeIndex}
+                     reduced={reduced}
+                     hidden={detail === index}
++                    sideView={sideView}
+                     register={register}
+                     onHover={onHover}
+                     onLeave={onLeave}
+@@ -417,6 +433,12 @@
+           </li>
+         ))}
+       </ul>
++
++      {sideView && (
++        <p className="mono-label pointer-events-none absolute top-4 right-5 rounded-full bg-ink/70 px-4 py-2 text-white md:right-10">
++          Side view · 90° · press D to exit
++        </p>
++      )}
+ 
+       {/* The hovered garment's name follows it along the rail. */}
+       <div className="relative -mt-4 mb-8 min-h-11">
+diff -ruN components/closet/three/Garment3D.tsx components/closet/three/Garment3D.tsx
+--- components/closet/three/Garment3D.tsx	2026-11-15 19:55:02
++++ components/closet/three/Garment3D.tsx	2026-11-15 20:03:23
+@@ -4,7 +4,7 @@
+ import { useEffect, useMemo, useRef } from "react";
+ import type { Group } from "three";
+ import type { Product } from "@/data/products";
+-import { restTilt, targetPose } from "@/lib/3d/rail";
++import { DEBUG_SIDE_ANGLE, restTilt, targetPose } from "@/lib/3d/rail";
+ import { createSpring, snapSpring, stepSpring } from "@/lib/3d/spring";
+ import { GarmentShell } from "./GarmentShell";
+ 
+@@ -24,6 +24,8 @@
+   reduced: boolean;
+   /** Hidden while the garment is off the rail in the detail view. */
+   hidden: boolean;
++  /** Debug: every garment exactly side-on, to check thickness. */
++  sideView: boolean;
+   register: (index: number, group: Group | null) => void;
+   onHover: (index: number) => void;
+   onLeave: (index: number) => void;
+@@ -37,6 +39,7 @@
+   activeIndex,
+   reduced,
+   hidden,
++  sideView,
+   register,
+   onHover,
+   onLeave,
+@@ -68,8 +71,9 @@
+ 
+     // The garment facing the viewer turns to face the camera exactly; the rest
+     // hang at the same physical angle, so perspective reads true along the rail.
+-    let yaw = target.yaw;
+-    if (activeIndex === index) {
++    // The debug side view is edge-on to the line of sight, so every piece shows its true profile.
++    let yaw = sideView ? DEBUG_SIDE_ANGLE : target.yaw;
++    if (sideView || activeIndex === index) {
+       const worldX = (node.parent?.position.x ?? 0) + node.position.x;
+       const camera = state.camera.position;
+       yaw += Math.atan2(camera.x - worldX, camera.z - node.position.z);
+diff -ruN components/closet/three/GarmentShell.tsx components/closet/three/GarmentShell.tsx
+--- components/closet/three/GarmentShell.tsx	2026-11-15 19:55:02
++++ components/closet/three/GarmentShell.tsx	2026-11-15 20:03:23
+@@ -5,26 +5,39 @@
+ import { damp } from "maath/easing";
+ import { useEffect, useMemo, useRef } from "react";
+ import {
++  DoubleSide,
+   MeshDepthMaterial,
+   RGBADepthPacking,
+   SRGBColorSpace,
++  Vector2,
+   type Group,
+-  type MeshStandardMaterial,
++  type MeshPhysicalMaterial,
+   type Texture,
+   type WebGLProgramParametersWithUniforms,
+ } from "three";
+ import { closetBackImage, closetImage, type Product } from "@/data/products";
+-import { createFabricGeometry, garmentDepth } from "@/lib/3d/fabric";
++import { createFabricGeometry, createGarmentForm, createRimGeometry, garmentTypeFor } from "@/lib/3d/fabric";
+ import { hangerKind } from "@/lib/3d/rail";
+-import { averageColour, outlineDistance } from "./shellOutline";
+-import { HANGER_DROP, Hanger3D } from "./Hanger3D";
++import { fabricNormalMap } from "./fabricNormal";
++import { HALF_WIDTH, HANGER_DROP, Hanger3D } from "./Hanger3D";
++import { averageColour, readOutline } from "./shellOutline";
+ 
+ /** Every garment is one world unit wide; its height follows the photo. */
+ export const GARMENT_WIDTH = 1;
+ /** Columns across each sheet; rows follow the photo's shape. */
+ const SEGMENTS = 96;
+ const MAX_RIPPLE = 0.03;
++/** Weave tiles across one garment width. */
++const WEAVE_REPEAT = 3;
++const NORMAL_SCALE = new Vector2(0.35, 0.35);
++/** The rolled edge sits in its own shadow: a little darker than the fabric beside it. */
++const RIM_SHADE = 0.82;
++/** Cut-outs have a dark fringe from background removal; cutting a little inside trims it. */
++const ALPHA_CUT = 0.6;
+ 
++/** Fabric: matte, with a soft sheen in the garment's own colour. No clearcoat. */
++const FABRIC = { roughness: 0.9, metalness: 0, sheen: 0.4, sheenRoughness: 0.8 } as const;
++
+ export type ShellHandlers = {
+   onPointerOver?: (event: ThreeEvent<PointerEvent>) => void;
+   onPointerOut?: (event: ThreeEvent<PointerEvent>) => void;
+@@ -40,15 +53,24 @@
+   handlers?: ShellHandlers;
+ };
+ 
++/** A stable number per garment, so its drape folds differ from its neighbours'. */
++const seedFor = (id: string) => {
++  let hash = 0;
++  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) | 0;
++  return (Math.abs(hash) % 1000) / 159;
++};
++
+ /**
+- * One garment on its hanger: the front photo and the mirrored back photo, closed
+- * into a shell with rounded edges. Its origin is the hook on the rod. The parent
+- * group poses it; the hem ripples as that group turns.
++ * One garment on its hanger. The front photo is the front face, the mirrored back
++ * photo the back face, and a rolled rim in the garment's edge colour closes them.
++ * Its origin is the hook on the rod; the parent group poses it, and the hem
++ * ripples as that group turns.
+  */
+ export function GarmentShell({ product, highlight, reduced, shadows = true, handlers }: GarmentShellProps) {
+   const root = useRef<Group>(null);
+-  const material = useRef<MeshStandardMaterial>(null);
++  const material = useRef<MeshPhysicalMaterial>(null);
+   const kind = hangerKind(product);
++  const type = garmentTypeFor(product);
+ 
+   const [texture, backTexture] = useTexture([closetImage(product.id), closetBackImage(product.id)]) as [
+     Texture,
+@@ -62,6 +84,12 @@
+     }
+   }, [texture, backTexture]);
+ 
++  const normalMap = useMemo(() => {
++    const map = fabricNormalMap();
++    map?.repeat.set(WEAVE_REPEAT, WEAVE_REPEAT);
++    return map;
++  }, []);
++
+   const image = texture.image as HTMLImageElement;
+   const backImage = backTexture.image as HTMLImageElement;
+   const height = (GARMENT_WIDTH * image.height) / image.width;
+@@ -75,32 +103,46 @@
+     backTexture.needsUpdate = true;
+   }, [backTexture, height, backHeight]);
+ 
+-  // Front and back sheets meet at the outline and part by the garment's depth inside it.
+-  const { front, back } = useMemo(() => {
+-    const distanceAt = outlineDistance(image, GARMENT_WIDTH);
+-    const base = {
++  const { front, back, rim, outline } = useMemo(() => {
++    const outline = readOutline(image, GARMENT_WIDTH, height);
++    const form = createGarmentForm({
++      type,
+       width: GARMENT_WIDTH,
+       height,
++      hangerHalf: HALF_WIDTH[kind] * GARMENT_WIDTH,
++      seed: seedFor(product.id),
++    });
++    const sheet = {
++      form,
+       segments: SEGMENTS,
+       segmentsY: Math.round(SEGMENTS * (height / GARMENT_WIDTH)),
+-      thickness: distanceAt ? { halfDepth: garmentDepth(product.category) / 2, distanceAt } : undefined,
++      distanceAt: outline?.distanceAt,
+     };
+     return {
+-      front: createFabricGeometry({ ...base, side: "front" }),
+-      back: createFabricGeometry({ ...base, side: "back" }),
++      outline,
++      front: createFabricGeometry({ ...sheet, side: "front" }),
++      back: createFabricGeometry({ ...sheet, side: "back" }),
++      rim: outline ? createRimGeometry(form, outline.loops) : null,
+     };
+-  }, [image, height, product.category]);
++  }, [image, height, type, kind, product.id]);
+   useEffect(
+     () => () => {
+       front.dispose();
+       back.dispose();
++      rim?.dispose();
+     },
+-    [front, back],
++    [front, back, rim],
+   );
+ 
++  const colours = useMemo(() => {
++    const body = outline?.body ?? averageColour(image);
++    const edge = (outline?.edge ?? body).clone().multiplyScalar(RIM_SHADE);
++    return { body, edge };
++  }, [outline, image]);
++
+   // Shadows follow the cut-out, not the rectangle around it.
+   const depthMaterial = useMemo(
+-    () => new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: texture, alphaTest: 0.5 }),
++    () => new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: texture, alphaTest: ALPHA_CUT }),
+     [texture],
+   );
+   useEffect(() => () => depthMaterial.dispose(), [depthMaterial]);
+@@ -117,7 +159,7 @@
+     [height, texture, backImage],
+   );
+   const onBeforeCompile = useMemo(() => withRipple(uniforms), [uniforms]);
+-  // The back is cut to the front's outline, so the two sheets always close up.
++  // The back is cut to the front's outline, so the faces and rim always close up.
+   // Where the back photo's own outline falls short, its average colour fills in.
+   const onBeforeCompileBack = useMemo(
+     () => (shader: WebGLProgramParametersWithUniforms) => {
+@@ -133,7 +175,7 @@
+         .replace(
+           "#include <map_fragment>",
+           `#include <map_fragment>
+-          if (texture2D(uMask, vMaskUv).a < 0.5) discard;
++          if (texture2D(uMask, vMaskUv).a < ${ALPHA_CUT.toFixed(2)}) discard;
+           if (sampledDiffuseColor.a < 0.5) diffuseColor.rgb = uFill;
+           diffuseColor.a = 1.0;`,
+         );
+@@ -155,17 +197,23 @@
+     if (material.current) damp(material.current, "emissiveIntensity", highlight ? 0.12 : 0, 0.25, delta);
+   });
+ 
++  const fabric = {
++    ...FABRIC,
++    sheenColor: colours.body,
++    normalMap: normalMap ?? undefined,
++    normalScale: NORMAL_SCALE,
++  };
++
+   return (
+     <group ref={root}>
+       <Hanger3D kind={kind} />
+       <group position={[0, -HANGER_DROP[kind], 0]}>
+         <mesh geometry={front} castShadow={shadows} receiveShadow={shadows} customDepthMaterial={depthMaterial} {...handlers}>
+-          <meshStandardMaterial
++          <meshPhysicalMaterial
+             ref={material}
++            {...fabric}
+             map={texture}
+-            alphaTest={0.5}
+-            roughness={0.85}
+-            metalness={0}
++            alphaTest={ALPHA_CUT}
+             emissive="#ffffff"
+             emissiveMap={texture}
+             emissiveIntensity={0}
+@@ -173,8 +221,20 @@
+           />
+         </mesh>
+         <mesh geometry={back} castShadow={shadows} receiveShadow={shadows} customDepthMaterial={depthMaterial} {...handlers}>
+-          <meshStandardMaterial map={backTexture} roughness={0.85} metalness={0} onBeforeCompile={onBeforeCompileBack} />
++          <meshPhysicalMaterial {...fabric} map={backTexture} onBeforeCompile={onBeforeCompileBack} />
+         </mesh>
++        {rim && (
++          <mesh geometry={rim} castShadow={shadows} receiveShadow={shadows} {...handlers}>
++            <meshPhysicalMaterial
++              {...fabric}
++              color={colours.edge}
++              sheenColor={colours.edge}
++              sheen={0.25}
++              side={DoubleSide}
++              onBeforeCompile={onBeforeCompile}
++            />
++          </mesh>
++        )}
+       </group>
+     </group>
+   );
+@@ -182,7 +242,7 @@
+ 
+ type Uniforms = { uTime: { value: number }; uRipple: { value: number }; uHeight: { value: number } };
+ 
+-/** Adds the turning ripple to a standard material: the hem sways more than the shoulders. */
++/** Adds the turning ripple to a material: the hem sways more than the shoulders. */
+ const withRipple = (uniforms: Uniforms) => (shader: WebGLProgramParametersWithUniforms) => {
+   Object.assign(shader.uniforms, uniforms);
+   shader.vertexShader = shader.vertexShader
+diff -ruN components/closet/three/Hanger3D.tsx components/closet/three/Hanger3D.tsx
+--- components/closet/three/Hanger3D.tsx	2026-11-15 19:55:02
++++ components/closet/three/Hanger3D.tsx	2026-11-15 20:03:23
+@@ -16,7 +16,7 @@
+ };
+ 
+ /** Half the hanger's width, as a share of a 1-unit-wide garment. */
+-const HALF_WIDTH: Record<HangerKind, number> = { shoulder: 0.28, hood: 0.23, clip: 0.21 };
++export const HALF_WIDTH: Record<HangerKind, number> = { shoulder: 0.28, hood: 0.23, clip: 0.21 };
+ /** How far below the rod the hanger's arms sit. */
+ const ARM_DEPTH: Record<HangerKind, number> = { shoulder: 0.13, hood: 0.3, clip: 0.14 };
+ 
+diff -ruN components/closet/three/fabricNormal.ts components/closet/three/fabricNormal.ts
+--- components/closet/three/fabricNormal.ts	1970-01-01 05:30:00
++++ components/closet/three/fabricNormal.ts	2026-11-15 20:03:23
+@@ -0,0 +1,73 @@
++import { CanvasTexture, NoColorSpace, RepeatWrapping, type Texture } from "three";
++
++const SIZE = 128;
++/** Threads across one tile. */
++const THREADS = 24;
++
++let shared: Texture | null = null;
++
++/** Deterministic noise, so the weave looks the same on every load. */
++const hash = (x: number, y: number) => {
++  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
++  return s - Math.floor(s);
++};
++
++/**
++ * A tiling twill weave as a normal map, drawn once and shared by every garment.
++ * It gives the rim and the photos a fabric surface under the light.
++ */
++export function fabricNormalMap(): Texture | null {
++  if (shared) return shared;
++  if (typeof document === "undefined") return null;
++  const canvas = document.createElement("canvas");
++  canvas.width = canvas.height = SIZE;
++  const context = canvas.getContext("2d");
++  if (!context) return null;
++
++  // Tileable value noise: smooth bumps on a grid that wraps at the tile edge.
++  const noise = (x: number, y: number, cells: number) => {
++    const fx = (x / SIZE) * cells;
++    const fy = (y / SIZE) * cells;
++    const x0 = Math.floor(fx);
++    const y0 = Math.floor(fy);
++    const tx = fx - x0;
++    const ty = fy - y0;
++    const sx = tx * tx * (3 - 2 * tx);
++    const sy = ty * ty * (3 - 2 * ty);
++    const corner = (cx: number, cy: number) => hash(((cx % cells) + cells) % cells, ((cy % cells) + cells) % cells);
++    const top = corner(x0, y0) * (1 - sx) + corner(x0 + 1, y0) * sx;
++    const bottom = corner(x0, y0 + 1) * (1 - sx) + corner(x0 + 1, y0 + 1) * sx;
++    return top * (1 - sy) + bottom * sy;
++  };
++
++  // Mostly irregular slub, with only a faint weave: a regular pattern alone shimmers
++  // into moiré stripes at the size garments appear on screen.
++  const heightAt = (x: number, y: number) => {
++    const u = (x / SIZE) * THREADS * Math.PI * 2;
++    const v = (y / SIZE) * THREADS * Math.PI * 2;
++    return 0.6 * noise(x, y, 16) + 0.3 * noise(x, y, 32) + 0.1 * Math.sin(u + v);
++  };
++
++  const image = context.createImageData(SIZE, SIZE);
++  for (let y = 0; y < SIZE; y++) {
++    for (let x = 0; x < SIZE; x++) {
++      const dx = heightAt(x + 1, y) - heightAt(x - 1, y);
++      const dy = heightAt(x, y + 1) - heightAt(x, y - 1);
++      const nz = 1;
++      const len = Math.hypot(dx, dy, nz);
++      const i = (y * SIZE + x) * 4;
++      image.data[i] = ((-dx / len) * 0.5 + 0.5) * 255;
++      image.data[i + 1] = ((dy / len) * 0.5 + 0.5) * 255;
++      image.data[i + 2] = ((nz / len) * 0.5 + 0.5) * 255;
++      image.data[i + 3] = 255;
++    }
++  }
++  context.putImageData(image, 0, 0);
++
++  const texture = new CanvasTexture(canvas);
++  texture.colorSpace = NoColorSpace;
++  texture.wrapS = texture.wrapT = RepeatWrapping;
++  texture.anisotropy = 8;
++  shared = texture;
++  return texture;
++}
+diff -ruN components/closet/three/shellOutline.ts components/closet/three/shellOutline.ts
+--- components/closet/three/shellOutline.ts	2026-11-15 19:55:02
++++ components/closet/three/shellOutline.ts	2026-11-15 20:03:23
+@@ -1,14 +1,13 @@
+ import { Color, SRGBColorSpace } from "three";
++import { orientLoops, resampleLoop, smoothLoop, traceContours } from "@/lib/3d/contour";
+ import { distanceField } from "@/lib/3d/fabric";
+ 
+ /** Resolution of the outline's distance field, across the photo. */
+ const FIELD_WIDTH = 128;
+-/**
+- * The sheets close this many field pixels inside the visible outline. The outline
+- * itself falls between mesh vertices, so closing exactly on it leaves a gap you
+- * can see into from the side.
+- */
+-const SEAM_INSET = 3;
++/** Rim points per field pixel of outline. */
++const RIM_SPACING = 1.5;
++/** Loops shorter than this (in field pixels) are specks, not garment edges. */
++const MIN_LOOP = 24;
+ 
+ type Drawable = HTMLImageElement | ImageBitmap | HTMLCanvasElement;
+ 
+@@ -22,26 +21,35 @@
+   return context.getImageData(0, 0, width, height).data;
+ };
+ 
+-/**
+- * Reads the front cut-out's outline into a lookup of world-unit distance to the
+- * edge, for `createFabricGeometry`'s thickness. Returns null if the pixels
+- * can't be read, and the garment then stays a flat sheet.
+- */
+-export function outlineDistance(image: Drawable, garmentWidth: number) {
+-  const aspect = image.height / image.width;
++const toColour = (r: number, g: number, b: number, n: number, fallback: string) =>
++  n ? new Color().setRGB(r / n / 255, g / n / 255, b / n / 255, SRGBColorSpace) : new Color(fallback);
++
++export type Outline = {
++  /** World-unit distance from (u, v) on the photo to the garment's outline. */
++  distanceAt: (u: number, v: number) => number;
++  /** The outline in garment space (y up, origin top centre), outside on the right of travel. */
++  loops: [number, number][][];
++  /** Average colour of the pixels just inside the outline, for the rolled edge. */
++  edge: Color;
++  /** Average colour of the whole garment, for its sheen. */
++  body: Color;
++};
++
++/** Reads a front cut-out's outline. Returns null if the pixels can't be read. */
++export function readOutline(image: Drawable, width: number, height: number): Outline | null {
+   const w = FIELD_WIDTH;
+-  const h = Math.max(2, Math.round(FIELD_WIDTH * aspect));
++  const h = Math.max(2, Math.round((FIELD_WIDTH * image.height) / image.width));
+   const data = pixels(image, w, h);
+   if (!data) return null;
+ 
+   const alpha = new Uint8Array(w * h);
+   for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
+   const field = distanceField(alpha, w, h);
+-  const toWorld = garmentWidth / w;
++  const toWorld = width / w;
+   const at = (x: number, y: number) => field[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+ 
+   // Bilinear, so depth changes smoothly between field pixels.
+-  return (u: number, v: number) => {
++  const distanceAt = (u: number, v: number) => {
+     const x = u * (w - 1);
+     const y = (1 - v) * (h - 1);
+     const x0 = Math.floor(x);
+@@ -50,15 +58,56 @@
+     const fy = y - y0;
+     const top = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx;
+     const bottom = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx;
+-    return Math.max(0, top * (1 - fy) + bottom * fy - SEAM_INSET) * toWorld;
++    return (top * (1 - fy) + bottom * fy) * toWorld;
+   };
++
++  // Edge colour: the band 1–3 pixels in from the outline. Body colour: everything opaque.
++  const edge = [0, 0, 0, 0];
++  const body = [0, 0, 0, 0];
++  for (let i = 0; i < field.length; i++) {
++    if (alpha[i] < 200) continue;
++    const rgb = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
++    body[0] += rgb[0];
++    body[1] += rgb[1];
++    body[2] += rgb[2];
++    body[3]++;
++    if (field[i] >= 1 && field[i] <= 3) {
++      edge[0] += rgb[0];
++      edge[1] += rgb[1];
++      edge[2] += rgb[2];
++      edge[3]++;
++    }
++  }
++
++  const inside = (x: number, y: number) => {
++    const px = Math.round(x);
++    const py = Math.round(y);
++    return px >= 0 && py >= 0 && px < w && py < h && alpha[py * w + px] >= 128;
++  };
++  const pixelLoops = orientLoops(
++    traceContours(alpha, w, h).filter((loop) => loop.length >= MIN_LOOP),
++    inside,
++  );
++  // Pixel space is y down, garment space y up: flipping y mirrors the loop, so reverse
++  // it to keep the outside on the right of travel.
++  const loops = pixelLoops.map((loop) =>
++    resampleLoop(smoothLoop(loop, 2), RIM_SPACING)
++      .map(([x, y]): [number, number] => [(x / (w - 1) - 0.5) * width, -(y / (h - 1)) * height])
++      .reverse(),
++  );
++
++  return {
++    distanceAt,
++    loops,
++    edge: toColour(edge[0], edge[1], edge[2], edge[3], "#777777"),
++    body: toColour(body[0], body[1], body[2], body[3], "#777777"),
++  };
+ }
+ 
+ /** The average colour of a cut-out's opaque pixels, for filling gaps in the back photo. */
+ export function averageColour(image: Drawable): Color {
+   const data = pixels(image, 32, 32);
+-  const colour = new Color("#777777");
+-  if (!data) return colour;
++  if (!data) return new Color("#777777");
+   let r = 0;
+   let g = 0;
+   let b = 0;
+@@ -70,6 +119,5 @@
+     b += data[i + 2];
+     n++;
+   }
+-  if (!n) return colour;
+-  return colour.setRGB(r / n / 255, g / n / 255, b / n / 255, SRGBColorSpace);
++  return toColour(r, g, b, n, "#777777");
+ }

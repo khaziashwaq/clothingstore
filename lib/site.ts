@@ -13,7 +13,7 @@ const inr = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 0,
 });
 
-export const formatPrice = (price: number | null) => (price === null ? "—" : inr.format(price));
+export const formatPrice = (price: number | null) => (price === null ? "Price in DM" : inr.format(price));
 
 /** Tiny grey frame shown while a photo loads. It matches the concrete backdrop. */
 export const BLUR_DATA_URL =

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, products, SIZE_OPTIONS, sizeTokens } from "@/data/products";
+import { SplitReveal } from "@/components/motion/SplitReveal";
 import { ProductCard } from "./ProductCard";
 
 type FilterProps = {
@@ -26,7 +27,7 @@ function Filter({ legend, options, value, onChange }: FilterProps) {
           type="button"
           aria-pressed={value === choice}
           onClick={() => onChange(choice)}
-          className={`min-h-11 min-w-11 border px-3 text-xs ${
+          className={`mono-label min-h-11 min-w-11 border px-3 ${
             value === choice
               ? "border-ink bg-ink text-white"
               : "border-ink/40 text-ink hover:border-ink"
@@ -88,10 +89,10 @@ export function ShopGrid() {
       className="on-concrete bg-concrete px-5 py-16 text-ink md:px-10 md:py-24"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="shop-title" className="font-heading text-3xl md:text-5xl">
+        <SplitReveal id="shop-title" className="font-heading text-section">
           Shop
-        </h2>
-        <p className="text-sm" aria-live="polite">
+        </SplitReveal>
+        <p className="mono-label" aria-live="polite">
           {visible.length} {visible.length === 1 ? "piece" : "pieces"}
         </p>
       </div>
@@ -110,7 +111,7 @@ export function ShopGrid() {
               setCategory(null);
               setSize(null);
             }}
-            className="min-h-11 border border-ink px-4 text-xs font-bold hover:bg-ink hover:text-white"
+            className="mono-label min-h-11 border border-ink px-4 font-bold hover:bg-ink hover:text-white"
           >
             Clear filters
           </button>

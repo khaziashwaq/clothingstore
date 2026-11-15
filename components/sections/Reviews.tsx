@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef } from "react";
+import { SplitReveal } from "@/components/motion/SplitReveal";
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import { reviews, type Review } from "@/data/reviews";
 import { preferredScrollBehavior } from "@/lib/useReducedMotionSafe";
@@ -50,9 +51,9 @@ export function Reviews() {
   return (
     <section aria-labelledby="reviews-title" className="pb-20 md:pb-28">
       <div className="flex items-end justify-between gap-4 px-5 md:px-10">
-        <h2 id="reviews-title" className="font-heading chrome-text text-3xl md:text-5xl">
+        <SplitReveal id="reviews-title" className="font-heading text-section text-white" lineClassName="chrome-text chrome-line">
           Reviews
-        </h2>
+        </SplitReveal>
         <div className="flex gap-2">
           <ArrowButton direction="previous" label="Previous reviews" onClick={() => move(-1)} />
           <ArrowButton direction="next" label="Next reviews" onClick={() => move(1)} />

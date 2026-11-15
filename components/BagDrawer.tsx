@@ -18,7 +18,7 @@ export function BagDrawer() {
   return (
     <Sheet open={isOpen} onClose={close} label="Your bag">
       <div className="flex flex-1 flex-col gap-6 px-5 pb-8 md:px-8">
-        <h2 className="font-heading text-2xl text-white">Your bag</h2>
+        <h2 className="font-title text-3xl text-white">Your bag</h2>
 
         {items.length === 0 ? (
           <div className="flex flex-col items-start gap-2">
@@ -48,10 +48,10 @@ export function BagDrawer() {
                     />
                   </div>
                   <div className="flex flex-1 flex-col items-start gap-1 text-sm">
-                    <p className="text-white">
+                    <p className="font-subhead text-white">
                       {item.brand} {item.name}
                     </p>
-                    <p>{formatPrice(item.price)}</p>
+                    <p className="mono-label">{formatPrice(item.price)}</p>
                     <button
                       type="button"
                       onClick={() => remove(item.id)}
@@ -67,14 +67,14 @@ export function BagDrawer() {
             <div className="mt-auto flex flex-col gap-3">
               <p className="flex justify-between text-white">
                 <span>Total</span>
-                <span>{formatPrice(total)}</span>
+                <span className="font-mono">{formatPrice(total)}</span>
               </p>
               <a
                 href={site.dm}
                 target="_blank"
                 rel="noreferrer"
                 onClick={copyList}
-                className="flex min-h-12 items-center justify-center bg-glow px-6 text-sm font-bold text-ink hover:bg-white"
+                className="mono-label flex min-h-14 items-center justify-center bg-glow px-6 font-bold text-ink hover:bg-white"
               >
                 DM TO COP
               </a>

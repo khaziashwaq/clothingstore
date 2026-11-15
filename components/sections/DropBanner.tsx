@@ -1,4 +1,6 @@
 import { Countdown } from "@/components/Countdown";
+import { Magnetic } from "@/components/motion/Magnetic";
+import { SplitReveal } from "@/components/motion/SplitReveal";
 import { drop } from "@/data/drop";
 import { site } from "@/lib/site";
 
@@ -6,21 +8,29 @@ export function DropBanner() {
   return (
     <section
       aria-labelledby="drop-title"
-      className="grid items-end gap-8 border-b border-white/10 bg-carbon px-5 py-14 md:grid-cols-[1fr_auto] md:gap-14 md:px-10 md:py-20"
+      className="relative isolate overflow-hidden bg-brand px-5 py-20 text-white md:px-10 md:py-32"
     >
-      <h2 id="drop-title" className="font-heading max-w-[18ch] text-3xl text-white md:text-5xl">
-        {drop.headline}
-      </h2>
-      <div className="flex flex-col gap-4">
-        <Countdown target={drop.date} />
-        <a
-          href={site.dm}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-12 items-center justify-center bg-glow px-8 text-sm font-bold text-ink hover:bg-white"
-        >
-          PRE-BOOK
-        </a>
+      <span
+        aria-hidden
+        className="logo-mark absolute top-1/2 -right-[12vw] -z-10 w-[92vw] -translate-y-1/2 text-white/10"
+      />
+      <div className="grid items-end gap-12 lg:grid-cols-[1fr_auto]">
+        <SplitReveal id="drop-title" className="font-heading text-section max-w-[16ch]">
+          {drop.headline}
+        </SplitReveal>
+        <div className="flex flex-col gap-3">
+          <Countdown target={drop.date} />
+          <Magnetic>
+            <a
+              href={site.dm}
+              target="_blank"
+              rel="noreferrer"
+              className="mono-label flex min-h-14 items-center justify-center bg-ink px-8 font-bold text-white hover:bg-white hover:text-ink"
+            >
+              PRE-BOOK
+            </a>
+          </Magnetic>
+        </div>
       </div>
     </section>
   );

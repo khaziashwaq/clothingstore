@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Syncopate } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { BagProvider } from "@/components/providers/BagProvider";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
@@ -9,17 +10,37 @@ import { HudBar } from "@/components/HudBar";
 import { Logo } from "@/components/ui/Logo";
 import "./globals.css";
 
-const syncopate = Syncopate({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-syncopate",
+const panchang = localFont({
+  src: [{ path: "../public/fonts/Panchang-800.woff2", weight: "800" }],
+  variable: "--font-panchang",
   display: "swap",
+});
+
+const clash = localFont({
+  src: [
+    { path: "../public/fonts/ClashDisplay-500.woff2", weight: "500" },
+    { path: "../public/fonts/ClashDisplay-600.woff2", weight: "600" },
+  ],
+  variable: "--font-clash",
+  display: "swap",
+  preload: false,
+});
+
+const satoshi = localFont({
+  src: [
+    { path: "../public/fonts/Satoshi-400.woff2", weight: "400" },
+    { path: "../public/fonts/Satoshi-700.woff2", weight: "700" },
+  ],
+  variable: "--font-satoshi",
+  display: "swap",
+  preload: false,
 });
 
 const jetbrains = JetBrains_Mono({
   subsets: ["latin", "latin-ext"],
   variable: "--font-jetbrains",
   display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -37,7 +58,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${syncopate.variable} ${jetbrains.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${panchang.variable} ${clash.variable} ${satoshi.variable} ${jetbrains.variable}`}>
       <body>
         <a
           href="#main"

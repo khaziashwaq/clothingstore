@@ -38,18 +38,18 @@ export function ProductDetail({
 
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <p className="text-sm">{product.brand}</p>
-          <Title className="font-heading text-2xl text-white md:text-3xl">{product.name}</Title>
-          {!product.sold && <p className="text-xl text-white tabular-nums">{formatPrice(product.price)}</p>}
+          <p className="mono-label">{product.brand}</p>
+          <Title className="font-title text-4xl text-white md:text-5xl">{product.name}</Title>
+          {!product.sold && <p className="font-mono text-xl text-white tabular-nums">{formatPrice(product.price)}</p>}
         </header>
 
         <dl className="grid grid-cols-2 gap-4 border-y border-white/10 py-4 text-sm">
           <div>
-            <dt className="text-concrete-dim">Size</dt>
+            <dt className="mono-label text-concrete-dim">Size</dt>
             <dd className="text-white">{product.size}</dd>
           </div>
           <div>
-            <dt className="text-concrete-dim">Fit</dt>
+            <dt className="mono-label text-concrete-dim">Fit</dt>
             <dd className="text-white">{product.fit ?? "Ask in DM"}</dd>
           </div>
         </dl>
@@ -60,7 +60,7 @@ export function ProductDetail({
 
         <PurchaseActions product={product} />
 
-        <p className="text-xs">PRE-OWNED — condition as shown in pictures.</p>
+        <p className="mono-label text-concrete-dim">PRE-OWNED — condition as shown in pictures.</p>
 
         {compact && (
           <Link
@@ -86,13 +86,14 @@ function Gallery({ product, compact }: { product: Product; compact: boolean }) {
           src={product.images[selected]}
           alt={`${title}, photo ${selected + 1} of ${product.images.length}`}
           fill
-          priority={!compact}
+          preload={!compact}
+          fetchPriority={compact ? "auto" : "high"}
           sizes={compact ? "(min-width: 544px) 480px, 100vw" : "(min-width: 768px) 50vw, 100vw"}
           placeholder="blur"
           blurDataURL={BLUR_DATA_URL}
           className={`object-cover ${product.sold ? "grayscale" : ""}`}
         />
-        <ProductFrame />
+        {!product.framed && <ProductFrame />}
       </div>
 
       {product.images.length > 1 && (
@@ -137,14 +138,14 @@ function MeasurementsTable({ measurements }: { measurements: Measurements }) {
 
   return (
     <table className="w-full text-sm">
-      <caption className="pb-2 text-left text-concrete-dim">Measurements</caption>
+      <caption className="mono-label pb-2 text-left text-concrete-dim">Measurements</caption>
       <tbody>
         {rows.map(({ label, value }) => (
           <tr key={label} className="border-t border-white/10">
             <th scope="row" className="py-2 text-left font-normal">
               {label}
             </th>
-            <td className="py-2 text-right text-white tabular-nums">{value}&Prime;</td>
+            <td className="py-2 text-right font-mono text-white tabular-nums">{value}&Prime;</td>
           </tr>
         ))}
       </tbody>
@@ -157,8 +158,8 @@ function PurchaseActions({ product }: { product: Product }) {
 
   if (product.sold) {
     return (
-      <p className="font-heading text-xl text-stamp">
-        Sold{product.soldVia && <span className="block font-mono text-xs font-normal tracking-normal normal-case text-concrete">via {product.soldVia}</span>}
+      <p className="font-title text-3xl text-stamp">
+        Sold{product.soldVia && <span className="mono-label block font-normal text-concrete">via {product.soldVia}</span>}
       </p>
     );
   }
@@ -171,20 +172,22 @@ function PurchaseActions({ product }: { product: Product }) {
         href={site.dm}
         target="_blank"
         rel="noreferrer"
-        className="flex min-h-12 flex-1 items-center justify-center bg-glow px-6 text-sm font-bold text-ink hover:bg-white"
+        className="mono-label flex min-h-14 flex-1 items-center justify-center bg-glow px-6 font-bold text-ink hover:bg-white"
       >
         DM TO COP
       </a>
-      <button
-        type="button"
-        onClick={() => {
-          if (!inBag) add(product.id);
-          open();
-        }}
-        className="min-h-12 flex-1 border border-white/25 px-6 text-sm font-bold text-white hover:border-glow hover:text-glow"
-      >
-        {inBag ? "View bag" : "Add to Bag"}
-      </button>
+      {product.price !== null && (
+        <button
+          type="button"
+          onClick={() => {
+            if (!inBag) add(product.id);
+            open();
+          }}
+          className="mono-label min-h-14 flex-1 border border-white/25 px-6 font-bold text-white hover:border-glow hover:text-glow"
+        >
+          {inBag ? "View bag" : "Add to Bag"}
+        </button>
+      )}
     </div>
   );
 }

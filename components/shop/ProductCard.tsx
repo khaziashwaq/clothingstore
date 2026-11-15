@@ -7,7 +7,7 @@ import { BLUR_DATA_URL, formatPrice } from "@/lib/site";
 export function ProductCard({ product }: { product: Product }) {
   return (
     <Link href={`/products/${product.id}`} data-cursor="view" className="group block">
-      <div className="relative aspect-[4/5] overflow-hidden bg-concrete">
+      <div className="img-reveal relative aspect-[4/5] overflow-hidden bg-concrete">
         <Image
           src={product.images[0]}
           alt={`${product.brand} ${product.name}`}
@@ -15,31 +15,40 @@ export function ProductCard({ product }: { product: Product }) {
           sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
           placeholder="blur"
           blurDataURL={BLUR_DATA_URL}
-          className={`object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
+          className={`object-cover ${
             product.sold ? "opacity-60 grayscale" : ""
           }`}
         />
-        <ProductFrame />
+        {!product.sold && product.images[1] && (
+          <Image
+            src={product.images[1]}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+            className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+          />
+        )}
+        {!product.framed && <ProductFrame />}
         {product.sold && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-            <span className="font-heading -rotate-12 border-[3px] border-stamp px-3 py-1.5 text-xl tracking-normal text-stamp md:text-2xl">
+            <span className="font-heading -rotate-12 border-[3px] border-stamp px-3 py-1.5 text-lg text-stamp md:text-2xl">
               Sold
             </span>
             {product.soldVia && (
-              <span className="bg-ink px-2 py-0.5 text-xs text-white">
+              <span className="mono-label bg-ink px-2 py-0.5 text-white">
                 via {product.soldVia}
               </span>
             )}
           </div>
         )}
       </div>
-      <div className="mt-3 flex items-start justify-between gap-3 text-xs text-ink md:text-sm">
+      <div className="mt-3 flex items-start justify-between gap-3 text-sm text-ink md:text-base">
         <div>
-          <p className="font-bold">{product.brand}</p>
+          <p className="font-subhead font-semibold">{product.brand}</p>
           <p>{product.name}</p>
-          <p className="mt-1 text-ink-soft">{product.size}</p>
+          <p className="mono-label mt-1 text-ink-soft">{product.size}</p>
         </div>
-        <p className="shrink-0 font-bold tabular-nums">
+        <p className="mono-label shrink-0 font-bold tabular-nums">
           {product.sold ? "Sold" : formatPrice(product.price)}
         </p>
       </div>

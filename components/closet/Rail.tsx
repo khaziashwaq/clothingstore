@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import type { Product } from "@/data/products";
 import { preferredScrollBehavior } from "@/lib/useReducedMotionSafe";
-import { Garment } from "./Garment";
+import { ACTIVE_REACH, Garment, HIT_RADIUS, NEIGHBOUR_PUSH } from "./Garment";
 
 const DESKTOP = "(hover: hover) and (pointer: fine) and (min-width: 768px)";
 /** Share of the rail's length that page scroll moves it through. */
@@ -32,7 +32,7 @@ export function Rail({ products, onOpen }: RailProps) {
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [tabIndex, setTabIndex] = useState(0);
-  const entered = useInView(listRef, { once: true, amount: 0.25 });
+  const entered = useInView(viewportRef, { once: true, amount: 0.25 });
 
   // Desktop only: page scroll and drag both feed one eased scroll position.
   useEffect(() => {
@@ -102,10 +102,12 @@ export function Rail({ products, onOpen }: RailProps) {
         const moved = startX - event.clientX;
         if (!dragging.current && Math.abs(moved) < DRAG_THRESHOLD) return;
         dragging.current = true;
+        document.documentElement.dataset.railDragging = "true";
         setOffset(startOffset + moved);
       };
       const onUp = () => {
         pressed = false;
+        delete document.documentElement.dataset.railDragging;
         // The click event fires after pointerup, so keep the flag until then.
         setTimeout(() => {
           dragging.current = false;
@@ -149,6 +151,32 @@ export function Rail({ products, onOpen }: RailProps) {
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
 
+  // A turned garment is far wider than its slot, so hits are worked out from where
+  // each garment is actually drawn rather than from the slot under the pointer.
+  const resolveIndex = (clientX: number) => {
+    const items = Array.from(listRef.current?.children ?? []) as HTMLElement[];
+    const width = items[0]?.querySelector<HTMLElement>("[data-garment-body]")?.offsetWidth;
+    if (!width) return null;
+    const centers = items.map((item) => {
+      const box = item.getBoundingClientRect();
+      return box.left + box.width / 2;
+    });
+    if (activeIndex !== null && Math.abs(clientX - centers[activeIndex]) <= width * ACTIVE_REACH) {
+      return activeIndex;
+    }
+    let nearest: number | null = null;
+    let best = width * HIT_RADIUS;
+    centers.forEach((center, index) => {
+      const shift = activeIndex === null ? 0 : Math.sign(index - activeIndex) * NEIGHBOUR_PUSH * width;
+      const distance = Math.abs(clientX - (center + shift));
+      if (distance < best) {
+        best = distance;
+        nearest = index;
+      }
+    });
+    return nearest;
+  };
+
   const moveFocus = (index: number) => {
     const next = (index + products.length) % products.length;
     const button = buttons.current[next];
@@ -190,38 +218,42 @@ export function Rail({ products, onOpen }: RailProps) {
     <div className="relative">
       <svg width="0" height="0" className="absolute" aria-hidden>
         <defs>
-          <linearGradient id="closet-chrome" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#f5f5f5" />
-            <stop offset="0.4" stopColor="#9a9a9a" />
-            <stop offset="0.6" stopColor="#ffffff" />
-            <stop offset="1" stopColor="#6b6b6b" />
+          <linearGradient id="closet-wood" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#4d3626" />
+            <stop offset="0.5" stopColor="#6b4c34" />
+            <stop offset="1" stopColor="#4a3424" />
           </linearGradient>
         </defs>
       </svg>
 
+      <div aria-hidden className="closet-wall absolute inset-x-0 top-0 bottom-[4.75rem]" />
+
       <div
         aria-hidden
-        className="absolute inset-x-0 top-14 h-2.5 shadow-[0_10px_24px_rgb(0_0_0/0.7),0_0_40px_rgb(59_160_255/0.25)]"
+        className="absolute inset-x-0 top-14 h-1.5"
         style={{ background: "var(--chrome-rail)" }}
       />
 
       <div
         ref={viewportRef}
+        data-cursor="drag"
         className="closet-viewport relative pt-[3.6rem] pb-24"
       >
         <ul
           ref={listRef}
           aria-label="Garments on the rail. Use the arrow keys to move between them."
           onPointerMove={(event) => {
+            if (event.pointerType !== "mouse") return;
             const moved = event.movementX !== 0 || event.movementY !== 0;
-            if (event.pointerType === "mouse" && moved && pointerType.current === "keyboard") {
-              pointerType.current = "mouse";
-            }
+            if (moved) pointerType.current = "mouse";
+            // During arrow-key use the rail can slide under a resting mouse.
+            if (dragging.current || pointerType.current === "keyboard") return;
+            setActiveIndex(resolveIndex(event.clientX));
           }}
           onPointerLeave={() => {
             if (pointerType.current === "mouse") setActiveIndex(null);
           }}
-          className="flex w-max gap-3 px-[17vw] md:gap-0 md:px-[12vw]"
+          className="closet-list mx-auto flex w-max"
         >
           {products.map((product, index) => (
             <Garment
@@ -233,16 +265,6 @@ export function Rail({ products, onOpen }: RailProps) {
               tabbable={tabIndex === index}
               buttonRef={(node) => {
                 buttons.current[index] = node;
-              }}
-              onPointerEnter={(event) => {
-                // During arrow-key use the rail can slide under a resting mouse.
-                if (
-                  event.pointerType === "mouse" &&
-                  !dragging.current &&
-                  pointerType.current !== "keyboard"
-                ) {
-                  setActiveIndex(index);
-                }
               }}
               onPointerDown={(event) => {
                 pointerType.current = event.pointerType;
@@ -270,20 +292,22 @@ export function Rail({ products, onOpen }: RailProps) {
                 event.preventDefault();
                 moveFocus(target);
               }}
-              onClick={() => {
+              onClick={(event) => {
                 if (dragging.current) return;
-                if (pointerType.current === "touch" && activeIndex !== index) {
-                  setActiveIndex(index);
+                // A keyboard press has detail 0 and no pointer position to resolve.
+                const target = event.detail === 0 ? index : (resolveIndex(event.clientX) ?? index);
+                if (pointerType.current === "touch" && activeIndex !== target) {
+                  setActiveIndex(target);
                   return;
                 }
-                onOpen(product);
+                onOpen(products[target]);
               }}
             />
           ))}
         </ul>
       </div>
 
-      <div className="relative mb-8 flex items-center justify-center gap-4 text-xs">
+      <div className="mono-label relative mb-8 flex items-center justify-center gap-4">
         <ArrowButton direction="previous" label="Previous garments" onClick={() => step(-1)} />
         <p>
           <span className="md:hidden">Swipe to browse</span>

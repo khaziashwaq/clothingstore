@@ -3,7 +3,7 @@
 import gsap from "gsap";
 import { useEffect, useRef } from "react";
 
-/** A ring that follows the mouse and says VIEW over anything marked data-cursor="view". */
+/** A ring that follows the mouse and shows the label from the nearest data-cursor attribute. */
 export function CustomCursor() {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -17,16 +17,23 @@ export function CustomCursor() {
     const moveX = gsap.quickTo(cursor, "x", { duration, ease: "power3" });
     const moveY = gsap.quickTo(cursor, "y", { duration, ease: "power3" });
 
+    const label = cursor.querySelector<HTMLElement>(".cursor__label");
+    const showLabel = (text: string | undefined) => {
+      cursor.dataset.view = String(Boolean(text));
+      if (text && label) label.textContent = text.toUpperCase();
+    };
+
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       root.classList.add("has-cursor");
       cursor.style.opacity = "1";
       moveX(event.clientX);
       moveY(event.clientY);
+      if (root.dataset.railDragging) showLabel("drag");
     };
     const onOver = (event: PointerEvent) => {
       const target = event.target as Element | null;
-      cursor.dataset.view = String(Boolean(target?.closest?.('[data-cursor="view"]')));
+      showLabel(target?.closest?.<HTMLElement>("[data-cursor]")?.dataset.cursor);
     };
     const onLeave = () => {
       cursor.style.opacity = "0";
