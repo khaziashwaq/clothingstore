@@ -27,3 +27,11 @@ export async function listWishlist(): Promise<ProductCard[] | null> {
     ),
   );
 }
+
+/** Ids of everything the signed-in shopper has saved, so grids can fill their hearts. Empty when signed out. */
+export async function savedProductIds(): Promise<string[]> {
+  const customer = await currentCustomer();
+  if (!customer) return [];
+  const rows = await storeQuery((sql) => sql<{ product_id: string }>("select product_id from wishlist_items where customer_id = $1", [customer.customerId]));
+  return rows.map((r) => r.product_id);
+}

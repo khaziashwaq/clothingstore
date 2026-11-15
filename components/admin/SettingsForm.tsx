@@ -51,7 +51,7 @@ export function ImageField({ name, label, initial }: { name: string; label: stri
   );
 }
 
-const SECTION_LABELS: Record<string, string> = { hero: "Hero banner", new_arrivals: "New arrivals", categories: "Categories", collections: "Featured collections", trending: "Trending", newsletter: "Newsletter sign-up" };
+const SECTION_LABELS: Record<string, string> = { hero: "Hero banner", collections: "Collections", new_arrivals: "New arrivals", story: "Brand story", categories: "Categories", trending: "Trending", newsletter: "Newsletter sign-up" };
 
 export function SectionsField({ initial }: { initial: string[] }) {
   const all = Object.keys(SECTION_LABELS);

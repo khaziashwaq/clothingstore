@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth/server";
  */
 export default auth.middleware({
   loginUrl: "/auth/sign-in",
-  publicRoutes: ["/", "/shop", "/search", "/products", "/collections", "/policies", "/cart", "/checkout", "/orders", "/media", "/api/webhooks", "/api/cron", "/wishlist"],
+  publicRoutes: ["/", "/shop", "/categories", "/about", "/search", "/products", "/collections", "/policies", "/cart", "/checkout", "/orders", "/media", "/api/webhooks", "/api/cron", "/wishlist"],
 });
 
 export const config = {

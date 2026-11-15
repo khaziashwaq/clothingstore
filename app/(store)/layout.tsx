@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
+import { BagDrawer } from "@/components/store/BagDrawer";
+import { BottomNav } from "@/components/store/BottomNav";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { getStorefront, imageUrl } from "@/lib/storefront/catalog";
@@ -32,10 +34,12 @@ export default async function StoreLayout({ children }: { children: ReactNode })
         Skip to content
       </a>
       <StoreHeader storefront={storefront} />
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} className="pb-16 md:pb-0">
         {children}
       </main>
       <StoreFooter storefront={storefront} />
+      <BagDrawer storeId={storefront.store.id} />
+      <BottomNav storeId={storefront.store.id} />
     </div>
   );
 }

@@ -12,11 +12,15 @@ export type ProductCard = {
   originalPrice: number | null;
   condition: Condition;
   image: string | null;
+  /** The second photo, shown on hover. */
+  hoverImage?: string | null;
   sizes: string[];
   available: boolean;
 };
 
 export type ProductDetail = ProductCard & {
+  /** Units across all sizes, for honest scarcity wording. */
+  totalUnits: number;
   description: string;
   defects: string;
   colour: string | null;
@@ -34,6 +38,7 @@ const CARD_COLUMNS = `
   p.id, p.slug, p.title, p.brand, p.price::int as price, p.original_price::int as "originalPrice",
   p.condition,
   (select i.path from product_images i where i.product_id = p.id order by i.position limit 1) as image,
+  (select i.path from product_images i where i.product_id = p.id order by i.position offset 1 limit 1) as "hoverImage",
   (select coalesce(array_agg(v.size order by v.position, v.size), '{}') from product_variants v where v.product_id = p.id) as sizes,
   exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0) as available`;
 
@@ -147,7 +152,8 @@ export const getProduct = cache(async (slug: string): Promise<ProductDetail | nu
         [product.id, product.price],
       ),
     ]);
-    return { ...product, images, variants };
+    const totalUnits = variants.reduce((sum, v) => sum + v.available, 0);
+    return { ...product, images, variants, totalUnits };
   });
 });
 
@@ -192,4 +198,49 @@ export async function getCollection(slug: string) {
     );
     return { ...rows[0], items };
   });
+}
+
+export type EditorialCollection = { name: string; href: string; description: string; images: string[]; count: number };
+
+/**
+ * Collections for the homepage, with up to three photos each. Uses the store's
+ * featured collections, then any collections, then its categories, so a new
+ * store still gets an editorial homepage from real products.
+ */
+export async function editorialCollections(limit = 5): Promise<EditorialCollection[]> {
+  return storeQuery(async (sql, { storeId }) => {
+    const collections = await sql<EditorialCollection>(
+      `select c.name, '/collections/' || c.slug as href, c.description,
+              coalesce((select array_agg(path) from (
+                select (select i.path from product_images i where i.product_id = p.id order by i.position limit 1) as path
+                from product_collections pc join products p on p.id = pc.product_id
+                where pc.collection_id = c.id and p.status = 'published' order by pc.position limit 3) x where path is not null), '{}') as images,
+              (select count(*) from product_collections pc join products p on p.id = pc.product_id where pc.collection_id = c.id and p.status = 'published')::int as count
+       from collections c where c.store_id = $1 order by c.featured desc, c.position, c.name limit $2`,
+      [storeId, limit],
+    );
+    const withProducts = collections.filter((c) => c.count > 0);
+    if (withProducts.length) return withProducts;
+    return sql<EditorialCollection>(
+      `select c.name, '/shop?category=' || c.slug as href, '' as description,
+              coalesce((select array_agg(path) from (
+                select (select i.path from product_images i where i.product_id = p.id order by i.position limit 1) as path
+                from products p where p.category_id = c.id and p.status = 'published' order by p.published_at desc limit 3) x where path is not null), '{}') as images,
+              (select count(*) from products p where p.category_id = c.id and p.status = 'published')::int as count
+       from categories c where c.store_id = $1
+         and exists (select 1 from products p where p.category_id = c.id and p.status = 'published')
+       order by c.position, c.name limit $2`,
+      [storeId, limit],
+    );
+  });
+}
+
+/** How many pieces are on sale right now. Used for honest editorial labels. */
+export async function availableCount(): Promise<number> {
+  return storeQuery(async (sql, { storeId }) =>
+    (await sql<{ n: number }>(
+      "select count(*)::int as n from products p where p.store_id = $1 and p.status = 'published' and exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0)",
+      [storeId],
+    ))[0].n,
+  );
 }

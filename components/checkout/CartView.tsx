@@ -8,17 +8,19 @@ import { useCart } from "@/lib/cart/store";
 import { formatPaise } from "@/lib/money";
 import { imageUrl } from "@/lib/storefront/catalog-shared";
 
-export function CartView({ storeId }: { storeId: string }) {
+export function CartView({ storeId, compact = false, onNavigate }: { storeId: string; compact?: boolean; onNavigate?: () => void }) {
   const cart = useCart(storeId);
-  const [quote, setQuote] = useState<Quote | null>(null);
-  const [loading, setLoading] = useState(true);
   const key = JSON.stringify(cart.lines);
+  // A quote is only shown for the exact bag it was priced for; while the bag
+  // changes, the skeleton shows instead of stale lines or totals.
+  const [priced, setPriced] = useState<{ key: string; quote: Quote | null } | null>(null);
+  const quote = priced?.key === key ? priced.quote : null;
+  const loading = priced?.key !== key;
 
   useEffect(() => {
     let live = true;
-    setLoading(true);
     quoteCart(JSON.parse(key)).then((result) => {
-      if (live) { setQuote(result); setLoading(false); }
+      if (live) setPriced({ key, quote: result });
     });
     return () => { live = false; };
   }, [key]);
@@ -27,15 +29,21 @@ export function CartView({ storeId }: { storeId: string }) {
     return (
       <div className="flex flex-col items-start gap-4">
         <p className="prose-body text-lg">Your bag is empty.</p>
-        <Link href="/shop" className="inline-flex min-h-12 items-center rounded-[var(--control-radius)] bg-ink px-6 font-bold text-paper">Browse the shop</Link>
+        <Link href="/shop" onClick={onNavigate} className="inline-flex min-h-12 items-center rounded-[var(--control-radius)] bg-ink px-6 font-bold text-paper">Browse the shop</Link>
       </div>
     );
   }
-  if (!quote) return <p role="status">{loading ? "Checking prices and stock…" : "We couldn't load your bag. Refresh to try again."}</p>;
+  if (!quote) {
+    return loading ? (
+      <div role="status" aria-label="Checking prices and stock" className="flex flex-col gap-4">
+        {cart.lines.map((l) => <div key={l.variantId} className="flex gap-4"><div className="skeleton aspect-[4/5] w-24" /><div className="flex flex-1 flex-col gap-2"><div className="skeleton h-4 w-3/4" /><div className="skeleton h-4 w-1/3" /></div></div>)}
+      </div>
+    ) : <p role="status">We couldn't load your bag. Refresh to try again.</p>;
+  }
 
   const blocked = quote.unavailable.length > 0;
   return (
-    <div className="grid gap-10 lg:grid-cols-[2fr_1fr]">
+    <div className={compact ? "flex flex-col gap-6" : "grid gap-10 lg:grid-cols-[2fr_1fr]"}>
       <ul className="flex flex-col divide-y divide-rule border-y border-rule" aria-busy={loading}>
         {cart.lines.map((line) => {
           const item = quote.lines.find((l) => l.variantId === line.variantId);
@@ -66,7 +74,7 @@ export function CartView({ storeId }: { storeId: string }) {
           );
         })}
       </ul>
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start" aria-label="Order summary">
+      <aside className={`flex flex-col gap-4 ${compact ? "" : "lg:sticky lg:top-24 lg:self-start"}`} aria-label="Order summary">
         <dl className="grid grid-cols-[1fr_auto] gap-y-2">
           <dt>Subtotal</dt><dd className="text-right tabular-nums">{formatPaise(quote.totals.subtotal)}</dd>
           <dt>Shipping</dt><dd className="text-right tabular-nums">{quote.totals.shipping ? formatPaise(quote.totals.shipping) : "Free"}</dd>
@@ -76,7 +84,7 @@ export function CartView({ storeId }: { storeId: string }) {
         {blocked ? (
           <p role="alert" className="font-bold text-sold">Remove the sold pieces to check out.</p>
         ) : (
-          <Link href="/checkout" className="inline-flex min-h-12 items-center justify-center rounded-[var(--control-radius)] bg-ink px-6 font-bold text-paper">Check out</Link>
+          <Link href="/checkout" onClick={onNavigate} className="inline-flex min-h-12 items-center justify-center rounded-[var(--control-radius)] bg-ink px-6 font-bold text-paper">Check out</Link>
         )}
       </aside>
     </div>

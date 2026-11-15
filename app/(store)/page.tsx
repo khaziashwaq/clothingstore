@@ -1,20 +1,23 @@
 import Link from "next/link";
-import { Hero } from "@/components/store/Hero";
-import { ProductGrid } from "@/components/store/ProductCard";
+import type { ReactNode } from "react";
 import { PlatformHome } from "@/components/platform/PlatformHome";
-import { catalogueFacets, getStorefront, listCollections, newArrivals, trending } from "@/lib/storefront/catalog";
+import { EditorialCollections } from "@/components/store/EditorialCollections";
+import { EditorialHero } from "@/components/store/EditorialHero";
+import { Hero } from "@/components/store/Hero";
+import { NewsletterForm } from "@/components/store/NewsletterForm";
+import { ProductGrid } from "@/components/store/ProductCard";
+import { Reveal } from "@/components/store/Reveal";
+import { Story } from "@/components/store/Story";
+import { availableCount, catalogueFacets, editorialCollections, getStorefront, newArrivals, trending } from "@/lib/storefront/catalog";
+import { savedProductIds } from "@/lib/storefront/wishlist-data";
 
-function Section({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
+function Section({ id, title, href, link = "See all", children }: { id: string; title: string; href?: string; link?: string; children: ReactNode }) {
   return (
-    <section className="mx-auto max-w-7xl px-4 pt-20 md:px-8">
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <h2 className="display text-4xl md:text-5xl">{title}</h2>
-        {href && (
-          <Link href={href} className="inline-flex min-h-11 items-center underline underline-offset-4">
-            See all
-          </Link>
-        )}
-      </div>
+    <section aria-labelledby={id} className="mx-auto max-w-[1440px] px-4 pt-28 md:px-8">
+      <Reveal className="mb-10 flex items-end justify-between gap-4 border-b border-rule pb-4">
+        <h2 id={id} className="display text-[clamp(2.4rem,5vw,4.5rem)] leading-none">{title}</h2>
+        {href && <Link href={href} className="nav-link label inline-flex min-h-11 shrink-0 items-center">{link}</Link>}
+      </Reveal>
       {children}
     </section>
   );
@@ -23,57 +26,48 @@ function Section({ title, href, children }: { title: string; href?: string; chil
 export default async function HomePage() {
   const storefront = await getStorefront();
   if (!storefront) return <PlatformHome />;
+  const { store, settings } = storefront;
+  const sections = settings.homepage.sections;
+  const editorial = settings.theme === "vintage_editorial";
 
-  const sections = storefront.settings.homepage.sections;
-  const [arrivals, popular, facets, collections] = await Promise.all([
-    newArrivals(8),
-    sections.includes("trending") ? trending(4) : [],
+  const [arrivals, popular, facets, collections, saved, available] = await Promise.all([
+    newArrivals(12),
+    sections.includes("trending") ? trending(8) : [],
     sections.includes("categories") ? catalogueFacets() : null,
-    sections.includes("collections") ? listCollections({ featuredOnly: true }) : [],
+    sections.includes("collections") ? editorialCollections(5) : [],
+    savedProductIds(),
+    editorial ? availableCount() : 0,
   ]);
 
   return (
     <>
-      {sections.includes("hero") && <Hero storefront={storefront} cover={arrivals[0]} />}
       {sections.map((section) => {
         switch (section) {
+          case "hero":
+            return editorial
+              ? <EditorialHero key={section} storefront={storefront} covers={arrivals} available={available} />
+              : <Hero key={section} storefront={storefront} cover={arrivals[0]} />;
+          case "collections":
+            return <EditorialCollections key={section} collections={collections} />;
           case "new_arrivals":
-            return arrivals.length ? (
-              <Section key={section} title="Just in" href="/shop">
-                <ProductGrid products={arrivals} priorityCount={4} />
-              </Section>
-            ) : (
-              <Section key={section} title="Just in">
-                <p className="prose-body text-ink-soft">New pieces are on their way. Check back soon.</p>
+            return (
+              <Section key={section} id="arrivals-heading" title="Just in" href="/shop" link="Shop everything">
+                {arrivals.length ? (
+                  <ProductGrid products={arrivals} storeId={store.id} savedIds={saved} back="/" />
+                ) : (
+                  <p className="text-lg text-ink-soft">New pieces are being photographed. Check back soon.</p>
+                )}
               </Section>
             );
+          case "story":
+            return <Story key={section} storefront={storefront} image={arrivals[2]?.image ?? arrivals[0]?.image ?? null} />;
           case "categories":
             return facets?.categories.length ? (
-              <Section key={section} title="Shop by category">
-                <ul className="flex flex-wrap gap-3">
+              <Section key={section} id="categories-heading" title="Browse by category" href="/categories" link="All categories">
+                <ul className="flex flex-wrap gap-x-10 gap-y-4">
                   {facets.categories.map((category) => (
                     <li key={category.slug}>
-                      <Link
-                        href={`/shop?category=${category.slug}`}
-                        className="inline-flex min-h-12 items-center rounded-[var(--control-radius)] border border-rule px-5 text-lg hover:bg-ink hover:text-paper"
-                      >
-                        {category.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            ) : null;
-          case "collections":
-            return collections.length ? (
-              <Section key={section} title="Collections">
-                <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {collections.map((collection) => (
-                    <li key={collection.id}>
-                      <Link href={`/collections/${collection.slug}`} className="flex flex-col gap-2 hover:underline">
-                        <span className="display text-3xl">{collection.name}</span>
-                        {collection.description && <span className="text-ink-soft">{collection.description}</span>}
-                      </Link>
+                      <Link href={`/shop?category=${category.slug}`} className="display nav-link text-[clamp(2rem,4vw,3.5rem)] leading-none">{category.name}</Link>
                     </li>
                   ))}
                 </ul>
@@ -81,10 +75,18 @@ export default async function HomePage() {
             ) : null;
           case "trending":
             return popular.length ? (
-              <Section key={section} title="Most wanted" href="/shop?sort=popular">
-                <ProductGrid products={popular} />
+              <Section key={section} id="trending-heading" title="Most wanted" href="/shop?sort=popular">
+                <ProductGrid products={popular} storeId={store.id} savedIds={saved} back="/" editorial={false} />
               </Section>
             ) : null;
+          case "newsletter":
+            return (
+              <section key={section} aria-label="Newsletter" className="mx-auto max-w-[1440px] px-4 pt-32 md:px-8">
+                <Reveal className="grid grid-cols-12 gap-4 border-t border-ink pt-12">
+                  <div className="col-span-12 md:col-span-8 md:col-start-3"><NewsletterForm /></div>
+                </Reveal>
+              </section>
+            );
           default:
             return null;
         }

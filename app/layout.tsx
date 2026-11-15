@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Newsreader } from "next/font/google";
+import { Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Newsreader } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -10,6 +10,24 @@ const newsreader = Newsreader({
   subsets: ["latin"],
   style: ["normal", "italic"],
   variable: "--font-newsreader",
+  display: "swap",
+  preload: false,
+});
+
+// Vintage Editorial: a fashion-magazine didone for headlines, condensed sans for labels.
+const bodoni = Bodoni_Moda({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-bodoni",
+  display: "swap",
+  preload: false,
+});
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-condensed",
   display: "swap",
   preload: false,
 });
@@ -50,7 +68,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en-IN"
-      className={`${newsreader.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable}`}
+      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable}`}
     >
       <body>{children}</body>
     </html>

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FilterSheet } from "@/components/store/FilterSheet";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { catalogueFacets, getStorefront, listProducts } from "@/lib/storefront/catalog";
+import { savedProductIds } from "@/lib/storefront/wishlist-data";
 import { CONDITION_LABELS, CONDITIONS, filtersToSearch, PAGE_SIZE, parseFilters, type Filters } from "@/lib/storefront/filters";
 
 export const metadata: Metadata = { title: "Shop" };
@@ -27,26 +29,29 @@ function Checks({ name, legend, options, selected }: { name: string; legend: str
 }
 
 export default async function ShopPage({ searchParams }: PageProps) {
-  if (!(await getStorefront())) notFound();
-  const filters = parseFilters(await searchParams);
-  const [{ items, total }, facets] = await Promise.all([listProducts(filters), catalogueFacets()]);
+  const storefront = await getStorefront();
+  if (!storefront) notFound();
+  const params = await searchParams;
+  const filters = parseFilters(params);
+  const [{ items, total }, facets, saved] = await Promise.all([listProducts(filters), catalogueFacets(), savedProductIds()]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const category = facets.categories.find((c) => c.slug === filters.category);
   const pageLink = (page: number) => `/shop${filtersToSearch({ ...filters, page } satisfies Partial<Filters>)}`;
   const active = filters.q || filters.category || filters.brands.length || filters.sizes.length || filters.conditions.length || filters.minPrice != null || filters.maxPrice != null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-10 md:px-8">
-      <h1 className="display text-5xl md:text-6xl">{category?.name ?? (filters.q ? `“${filters.q}”` : "Shop")}</h1>
-      <p className="mt-2 text-ink-soft" role="status">
+    <div className="mx-auto max-w-[1440px] px-4 pt-10 md:px-8">
+      <h1 className="display text-[clamp(3rem,7vw,6.5rem)] leading-[0.9]">{category?.name ?? (filters.q ? `“${filters.q}”` : "Shop")}</h1>
+      <p className="label mt-3 text-ink-soft" role="status">
         {total} {total === 1 ? "piece" : "pieces"}
       </p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[240px_1fr]">
+        <FilterSheet active={[filters.category, ...filters.brands, ...filters.sizes, ...filters.conditions, filters.minPrice, filters.maxPrice].filter((x) => x !== null && x !== "").length}>
         <form action="/shop" className="flex flex-col gap-5" aria-label="Filter products">
           <label className="flex flex-col gap-1">
             <span className="font-bold">Search</span>
-            <input type="search" name="q" defaultValue={filters.q} placeholder="Brand, item, colour" className="min-h-11 rounded-[var(--control-radius)] border border-rule bg-paper px-3" />
+            <input type="search" name="q" defaultValue={filters.q} autoFocus={params.focus === "search"} placeholder="Brand, item, colour" className="min-h-11 rounded-[var(--control-radius)] border border-rule bg-paper px-3" />
           </label>
           <label className="flex flex-col gap-1">
             <span className="font-bold">Category</span>
@@ -86,10 +91,11 @@ export default async function ShopPage({ searchParams }: PageProps) {
             <Link href="/shop" className="text-center underline underline-offset-4">Clear all</Link>
           ) : null}
         </form>
+        </FilterSheet>
 
         <div>
           {items.length ? (
-            <ProductGrid products={items} priorityCount={4} />
+            <ProductGrid products={items} storeId={storefront.store.id} savedIds={saved} back={`/shop${filtersToSearch(filters)}`} priorityCount={4} editorial={!filters.q && filters.page === 1} />
           ) : (
             <div className="flex flex-col items-start gap-4 py-10">
               <p className="prose-body text-lg">Nothing matches those filters.</p>

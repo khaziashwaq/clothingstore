@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Storefront } from "@/lib/storefront/catalog";
-import { NewsletterForm } from "./NewsletterForm";
 
 export function StoreFooter({ storefront }: { storefront: Storefront }) {
   const { store, settings } = storefront;
@@ -26,7 +25,6 @@ export function StoreFooter({ storefront }: { storefront: Storefront }) {
         <div className="flex flex-col gap-4">
           <p className="display text-4xl">{store.name}</p>
           {settings.branding.tagline && <p className="prose-body text-ink-soft">{settings.branding.tagline}</p>}
-          {settings.homepage.sections.includes("newsletter") && <NewsletterForm />}
         </div>
         <nav aria-label="Store information" className="flex flex-col gap-1 text-sm">
           {policyLinks.map(([key, label]) => (

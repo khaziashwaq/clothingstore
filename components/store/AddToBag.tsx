@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { openBag } from "@/lib/cart/events";
 import { useCart } from "@/lib/cart/store";
 import { formatPaise } from "@/lib/money";
 
@@ -49,6 +50,7 @@ export function AddToBag({ storeId, variants }: { storeId: string; variants: Var
           if (!selected) return;
           cart.add(selected.id);
           setAdded(true);
+          openBag();
         }}
         className="min-h-13 rounded-[var(--control-radius)] bg-ink px-6 text-lg font-bold text-paper disabled:opacity-50"
       >

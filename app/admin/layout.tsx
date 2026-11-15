@@ -21,12 +21,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div data-admin className="min-h-svh md:grid md:grid-cols-[220px_1fr]">
       <aside className="border-b border-rule bg-paper-raised md:sticky md:top-0 md:h-svh md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4">
-          <p className="font-bold">{staff.store.name}</p>
+          <p className="display text-2xl leading-none">{staff.store.name}</p>
           <Link href="/" className="text-sm text-ink-soft underline underline-offset-4">View store</Link>
         </div>
         <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-3 md:flex-col md:overflow-visible">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--control-radius)] px-3 hover:bg-paper">
+            <Link key={href} href={href} className="nav-link inline-flex min-h-10 shrink-0 items-center px-3">
               {label}
             </Link>
           ))}

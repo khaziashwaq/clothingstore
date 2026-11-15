@@ -51,6 +51,8 @@ export async function saveLook(_: SettingsState, form: FormData): Promise<Settin
     heroSubheading: z.string().trim().max(200).default(""),
     heroCta: z.string().trim().max(30).default(""),
     heroImagePath: brandingPath(store.id),
+    storyHeading: z.string().trim().max(80).default(""),
+    storyBody: z.string().trim().max(5000).default(""),
     sections: z.string().default(""),
   }).safeParse(Object.fromEntries(form));
   if (!parsed.success) return fail(parsed.error);
@@ -59,12 +61,13 @@ export async function saveLook(_: SettingsState, form: FormData): Promise<Settin
   const strip = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([, v]) => v !== "" && v !== undefined));
   await adminQuery((sql) =>
     sql(
-      `update store_settings set theme = $2, branding = (branding - 'accent' - 'accent_ink' - 'logo_path' - 'favicon_path' - 'hero') || $3::jsonb,
+      `update store_settings set theme = $2, branding = (branding - 'accent' - 'accent_ink' - 'logo_path' - 'favicon_path' - 'hero' - 'story') || $3::jsonb,
               homepage = jsonb_build_object('sections', $4::jsonb), updated_at = now()
        where store_id = $1`,
       [store.id, s.theme,
         strip({ accent: s.accent, accent_ink: s.accentInk, logo_path: s.logoPath, favicon_path: s.faviconPath,
-          hero: strip({ heading: s.heroHeading, subheading: s.heroSubheading, cta_label: s.heroCta, image_path: s.heroImagePath }) }),
+          hero: strip({ heading: s.heroHeading, subheading: s.heroSubheading, cta_label: s.heroCta, image_path: s.heroImagePath }),
+          story: strip({ heading: s.storyHeading, body: s.storyBody }) }),
         JSON.stringify(sections)],
     ),
   );

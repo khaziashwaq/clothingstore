@@ -3,7 +3,7 @@ import { z } from "zod";
 export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const HOMEPAGE_SECTIONS = ["hero", "new_arrivals", "categories", "collections", "trending", "newsletter"] as const;
+export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "story", "categories", "trending", "newsletter"] as const;
 export type HomepageSection = (typeof HOMEPAGE_SECTIONS)[number];
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -26,7 +26,23 @@ export const brandingSchema = z.object({
     .catch({ heading: "", subheading: "", cta_label: "Shop new arrivals" })
     .default({ heading: "", subheading: "", cta_label: "Shop new arrivals" }),
   promo_banner: z.string().max(120).catch("").default(""),
+  /** The store's philosophy, for the homepage story section and the About page. */
+  story: z
+    .object({
+      heading: z.string().max(80).catch("").default(""),
+      body: z.string().max(5000).catch("").default(""),
+    })
+    .catch({ heading: "", body: "" })
+    .default({ heading: "", body: "" }),
 });
+
+/** Editorial defaults a store can overwrite in its settings. Generic to any thrift store, never store-specific. */
+export const EDITORIAL_DEFAULTS = {
+  heroHeading: "Good clothes deserve another life.",
+  storyHeading: "Not everything deserves to be new.",
+  storyBody:
+    "Every piece here has lived a little already. We look for the well-made, the unusual and the quietly perfect, check every seam, and photograph each one as it is, flaws included, so it can go on to its next life with you.",
+};
 
 export const contactSchema = z.object({
   email: z.string().email().optional().catch(undefined),

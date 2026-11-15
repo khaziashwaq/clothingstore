@@ -8,14 +8,15 @@ import { listWishlist } from "@/lib/storefront/wishlist-data";
 export const metadata: Metadata = { title: "Saved pieces" };
 
 export default async function WishlistPage() {
-  if (!(await getStorefront())) notFound();
+  const storefront = await getStorefront();
+  if (!storefront) notFound();
   const items = await listWishlist();
   if (!items) redirect("/auth/sign-in?redirectTo=/wishlist");
   return (
     <div className="mx-auto max-w-7xl px-4 pt-10 md:px-8">
-      <h1 className="display mb-8 text-5xl">Saved pieces</h1>
+      <h1 className="display mb-10 text-[clamp(3rem,7vw,6rem)] leading-[0.9]">Saved pieces</h1>
       {items.length ? (
-        <ProductGrid products={items} />
+        <ProductGrid products={items} storeId={storefront.store.id} savedIds={items.map((i) => i.id)} back="/wishlist" editorial={false} />
       ) : (
         <p className="prose-body">
           Nothing saved yet. Tap “Save for later” on any piece to keep it here.{" "}

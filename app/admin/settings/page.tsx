@@ -51,10 +51,12 @@ export default async function SettingsPage() {
         </div>
         <ImageField name="logoPath" label="Logo" initial={s.branding.logo_path ?? ""} />
         <ImageField name="faviconPath" label="Browser tab icon (square)" initial={s.branding.favicon_path ?? ""} />
-        <label className={label}>Hero heading (defaults to the store name)<input name="heroHeading" defaultValue={s.branding.hero.heading} className={field} /></label>
+        <label className={label}>Hero headline (Vintage Editorial defaults to “Good clothes deserve another life.”; others to the store name)<input name="heroHeading" defaultValue={s.branding.hero.heading} className={field} /></label>
         <label className={label}>Hero text<input name="heroSubheading" defaultValue={s.branding.hero.subheading} className={field} /></label>
         <label className={label}>Hero button<input name="heroCta" defaultValue={s.branding.hero.cta_label} className={field} /></label>
         <ImageField name="heroImagePath" label="Hero photo (defaults to your newest piece)" initial={s.branding.hero.image_path ?? ""} />
+        <label className={label}>Story heading (optional)<input name="storyHeading" defaultValue={s.branding.story.heading} placeholder="Not everything deserves to be new." className={field} /></label>
+        <label className={label}>Your story, for the homepage and About page (optional)<textarea name="storyBody" defaultValue={s.branding.story.body} rows={5} className={`${field} py-2`} /></label>
         <SectionsField initial={s.homepage.sections} />
       </SettingsForm>
 
