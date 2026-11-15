@@ -76,16 +76,6 @@ body {
   background-color: rgb(20 20 22 / 0.9);
 }
 
-/* One focus ring on the garment itself, so it follows the lift and clears the label. */
-.closet-item button:focus-visible {
-  outline: none;
-}
-
-.closet-item button:focus-visible .garment-outline {
-  outline: 2px solid var(--color-glow);
-  outline-offset: 2px;
-}
-
 @utility font-heading {
   font-family: var(--font-display);
   font-weight: 800;
@@ -248,73 +238,8 @@ html:has(dialog[open]) .cursor {
   backdrop-filter: blur(6px);
 }
 
-/* Closet rail: native swipe with snap points by default */
-/* The back of the closet. It's lit from above so the clothes have something to cast on. */
-.closet-wall {
-  background:
-    radial-gradient(ellipse 62% 88% at 50% 6%, rgb(255 244 228 / 0.2), transparent 74%),
-    linear-gradient(180deg, #33343a, #26272c 62%, #1a1b1f);
-  box-shadow: inset 0 26px 34px -18px rgb(0 0 0 / 0.65);
-}
-
-.garment-shadow {
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.42)) drop-shadow(16px 26px 22px rgb(0 0 0 / 0.5));
-}
-
-.closet-viewport {
-  --garment: min(74vw, 50svh);
-  --slot: calc(var(--garment) * 0.58);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.closet-viewport::-webkit-scrollbar,
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
 .no-scrollbar {
   scrollbar-width: none;
-}
-
-.closet-item {
-  width: var(--slot);
-}
-
-.closet-list {
-  padding-inline: calc(50vw - var(--slot) / 2);
-}
-
-.garment-body {
-  width: var(--garment);
-  margin-left: calc((var(--slot) - var(--garment)) / 2);
-}
-
-/* With a mouse, the rail drifts with page scroll and follows drag */
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .closet-viewport {
-    overflow-x: hidden;
-    scroll-snap-type: none;
-    touch-action: pan-y;
-    user-select: none;
-  }
-}
-
-@media (min-width: 768px) {
-  .closet-viewport {
-    --garment: min(clamp(250px, 25vw, 380px), 46svh);
-  }
-
-  .closet-list {
-    padding-inline: max(10vw, calc(var(--garment) * 0.75));
-  }
-
-  .closet-item {
-    width: var(--slot);
-  }
 }
 
 /* Logo as a mask, so it can take any fill */

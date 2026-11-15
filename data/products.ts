@@ -1,7 +1,3 @@
-import type { GarmentType } from "@/lib/3d/fabric";
-
-export type { GarmentType };
-
 export const CATEGORIES = [
   "Puffers",
   "Jackets",
@@ -41,8 +37,6 @@ export type Product = {
   images: string[];
   /** Hangs on the Digital Closet rail. */
   closet?: boolean;
-  /** How it hangs in the 3D closet: decides its thickness and drape. Falls back to the category. */
-  type?: GarmentType;
   /** Has a hood, so the closet hanger sits lower, inside the shoulders. */
   hooded?: boolean;
   /** Photo 1 already has the SSNCEE line printed on it, so skip the overlay. */
@@ -73,17 +67,17 @@ const product = ({ post, photos, ...seed }: Seed): Product => ({
 });
 
 export const products: Product[] = [
-  product({ id: "acne-studios-sprayed-1996-logo-tee", post: "post04_DfcQ2r6E6RH", photos: 6, brand: "Acne Studios", name: "Sprayed 1996 Logo T-Shirt", shortName: "Sprayed 1996 Logo Tee", category: "Tees", price: 5500, size: "Fits M", fit: "Relaxed", notes: "Cornflower blue.", measurements: { chest: 46, length: 27.5 }, closet: true, type: "longsleeve" }),
-  product({ id: "the-north-face-700-fill-down-puffer", post: "post05_DfcQsyYE9KW", photos: 7, brand: "The North Face", name: "700-Fill Pertex Quantum Down Puffer", shortName: "700-Fill Down Puffer", category: "Puffers", price: 4500, size: "Fits S", fit: "Regular", measurements: { pitToPit: 20, length: 24.5 }, closet: true, type: "puffer", hooded: true }),
-  product({ id: "bering-blouson-moto-femme-jacket", post: "post06_DfcQgoiE8jH", photos: 6, brand: "Bering", name: "Blouson Moto Bering Femme Riding Jacket", shortName: "Blouson Moto Femme", category: "Jackets", price: 4500, size: "Fits S", fit: "Regular Cropped", measurements: { pitToPit: 20.5, length: 23.5 }, closet: true, type: "jacket" }),
-  product({ id: "stussy-world-tour-polo-ls", post: "post08_DfcQK0Jk2Wo", photos: 6, brand: "Stüssy", name: "World Tour Polo Long Sleeve T-Shirt", shortName: "World Tour Polo L/S", category: "Tees", price: 4300, size: "Fits S/M", fit: "Regular", measurements: { chest: 46, length: 26.5 }, closet: true, type: "longsleeve" }),
-  product({ id: "adidas-ac-milan-1998-99-home-jersey", post: "post13_DfcPRLAk1t_", photos: 8, brand: "Adidas", name: "Vintage AC Milan 1998–99 Home Jersey", shortName: "AC Milan 1998–99 Home", category: "Jerseys", price: 2600, size: "Fits S", fit: "Regular", measurements: { chest: 40, length: 28 }, closet: true, type: "jersey" }),
-  product({ id: "ripen-cargo-pants", post: "post16_DfcOl7Pk8nL", photos: 6, brand: "Ripen", name: "Cargo Pants", category: "Pants", price: 1350, size: 'Waist 26"', fit: "Relaxed", measurements: { waist: 26, length: 43 }, closet: true, type: "pants" }),
-  product({ id: "nice-ghost-club-hooded-puffer", post: "post17_DfcOW57EzBz", photos: 5, brand: "Nice Ghost Club", name: "Hooded Puffer Jacket", category: "Puffers", price: 4500, size: "Fits M/L", fit: "Regular", measurements: { pitToPit: 27, length: 26.5 }, closet: true, type: "puffer", hooded: true }),
-  product({ id: "jack-wolfskin-hardshell-jacket", post: "post19_DfcOD6jE6Iw", photos: 7, brand: "Jack Wolfskin", name: "Hardshell Jacket", category: "Jackets", price: 3500, size: "Fits S", fit: "Regular", notes: "Minor fading.", measurements: { pitToPit: 24, length: 26 }, closet: true, type: "jacket" }),
-  product({ id: "zavanas-bomber-jacket", post: "post23_DfcNVjKkz2R", photos: 6, brand: "Zavanas", name: "Bomber Jacket", category: "Jackets", price: 3500, size: "Fits L", fit: "Relaxed", measurements: { pitToPit: 29.5, length: 27.5 }, closet: true, type: "jacket" }),
-  product({ id: "s-bin-jeans", post: "post25_DfcNAgLk3jp", photos: 5, brand: "S-BIN", name: "Jeans", category: "Denim", price: 1450, size: 'Waist 26"', fit: "Barrel Fit", measurements: { waist: 26, length: 39 }, closet: true, type: "pants" }),
-  product({ id: "saint-michael-going-ls-tee", post: "post32_DfcMCaZE8VR", photos: 7, brand: "SAINT Michael", name: "“Going” Long-Sleeve Tee", category: "Tees", price: 6000, size: "Fits M", fit: "Regular", measurements: { chest: 46, length: 29 }, closet: true, type: "longsleeve" }),
+  product({ id: "acne-studios-sprayed-1996-logo-tee", post: "post04_DfcQ2r6E6RH", photos: 6, brand: "Acne Studios", name: "Sprayed 1996 Logo T-Shirt", shortName: "Sprayed 1996 Logo Tee", category: "Tees", price: 5500, size: "Fits M", fit: "Relaxed", notes: "Cornflower blue.", measurements: { chest: 46, length: 27.5 }, closet: true }),
+  product({ id: "the-north-face-700-fill-down-puffer", post: "post05_DfcQsyYE9KW", photos: 7, brand: "The North Face", name: "700-Fill Pertex Quantum Down Puffer", shortName: "700-Fill Down Puffer", category: "Puffers", price: 4500, size: "Fits S", fit: "Regular", measurements: { pitToPit: 20, length: 24.5 }, closet: true, hooded: true }),
+  product({ id: "bering-blouson-moto-femme-jacket", post: "post06_DfcQgoiE8jH", photos: 6, brand: "Bering", name: "Blouson Moto Bering Femme Riding Jacket", shortName: "Blouson Moto Femme", category: "Jackets", price: 4500, size: "Fits S", fit: "Regular Cropped", measurements: { pitToPit: 20.5, length: 23.5 }, closet: true }),
+  product({ id: "stussy-world-tour-polo-ls", post: "post08_DfcQK0Jk2Wo", photos: 6, brand: "Stüssy", name: "World Tour Polo Long Sleeve T-Shirt", shortName: "World Tour Polo L/S", category: "Tees", price: 4300, size: "Fits S/M", fit: "Regular", measurements: { chest: 46, length: 26.5 }, closet: true }),
+  product({ id: "adidas-ac-milan-1998-99-home-jersey", post: "post13_DfcPRLAk1t_", photos: 8, brand: "Adidas", name: "Vintage AC Milan 1998–99 Home Jersey", shortName: "AC Milan 1998–99 Home", category: "Jerseys", price: 2600, size: "Fits S", fit: "Regular", measurements: { chest: 40, length: 28 }, closet: true }),
+  product({ id: "ripen-cargo-pants", post: "post16_DfcOl7Pk8nL", photos: 6, brand: "Ripen", name: "Cargo Pants", category: "Pants", price: 1350, size: 'Waist 26"', fit: "Relaxed", measurements: { waist: 26, length: 43 }, closet: true }),
+  product({ id: "nice-ghost-club-hooded-puffer", post: "post17_DfcOW57EzBz", photos: 5, brand: "Nice Ghost Club", name: "Hooded Puffer Jacket", category: "Puffers", price: 4500, size: "Fits M/L", fit: "Regular", measurements: { pitToPit: 27, length: 26.5 }, closet: true, hooded: true }),
+  product({ id: "jack-wolfskin-hardshell-jacket", post: "post19_DfcOD6jE6Iw", photos: 7, brand: "Jack Wolfskin", name: "Hardshell Jacket", category: "Jackets", price: 3500, size: "Fits S", fit: "Regular", notes: "Minor fading.", measurements: { pitToPit: 24, length: 26 }, closet: true }),
+  product({ id: "zavanas-bomber-jacket", post: "post23_DfcNVjKkz2R", photos: 6, brand: "Zavanas", name: "Bomber Jacket", category: "Jackets", price: 3500, size: "Fits L", fit: "Relaxed", measurements: { pitToPit: 29.5, length: 27.5 }, closet: true }),
+  product({ id: "s-bin-jeans", post: "post25_DfcNAgLk3jp", photos: 5, brand: "S-BIN", name: "Jeans", category: "Denim", price: 1450, size: 'Waist 26"', fit: "Barrel Fit", measurements: { waist: 26, length: 39 }, closet: true }),
+  product({ id: "saint-michael-going-ls-tee", post: "post32_DfcMCaZE8VR", photos: 7, brand: "SAINT Michael", name: "“Going” Long-Sleeve Tee", category: "Tees", price: 6000, size: "Fits M", fit: "Regular", measurements: { chest: 46, length: 29 }, closet: true }),
 
   // In the posts but not in the price list yet. Named from the labels in the photos.
   product({ id: "the-north-face-mountain-jacket", post: "post29_DfcMbn_E8ZL", photos: 7, brand: "The North Face", name: "White and Black Mountain Jacket", category: "Jackets", size: "Ask in DM", fit: null }),
@@ -112,9 +106,6 @@ export const getProduct = (id: string) => products.find((p) => p.id === id);
 
 export const closetProducts = products.filter((p) => p.closet);
 
-export const closetImage = (id: string) => `/rail/${id}.png`;
-/** The same garment from behind, cut out and trimmed to the front's width. */
-export const closetBackImage = (id: string) => `/rail-back/${id}.png`;
 
 const LETTER_SIZES = ["XS", "S", "M", "L", "XL"] as const;
 

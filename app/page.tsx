@@ -1,4 +1,3 @@
-import { DigitalCloset } from "@/components/closet/DigitalCloset";
 import { DropBanner } from "@/components/sections/DropBanner";
 import { Hero } from "@/components/sections/Hero";
 import { Preloader } from "@/components/sections/Preloader";
@@ -12,7 +11,6 @@ export default function HomePage() {
       <Preloader />
       <Hero />
       <DropBanner />
-      <DigitalCloset />
       <ShopGrid />
       <HowToBuy />
       <Reviews />
