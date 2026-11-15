@@ -35,7 +35,7 @@ try {
      on conflict (store_id) do nothing`,
     [
       storeId,
-      { tagline: "Archive, vintage and reworked clothing. Est. 2022.", logo_path: "/brand/logo.svg" },
+      { tagline: "Archive, vintage and reworked clothing. Est. 2022." },
       { instagram: "https://www.instagram.com/ssncee", threads: "https://www.threads.net/@ssncee" },
       { sections: ["hero", "new_arrivals", "categories", "collections", "trending", "newsletter"] },
     ],

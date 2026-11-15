@@ -8,12 +8,21 @@ const globalForDb = globalThis as typeof globalThis & { dbPool?: Pool };
 export function db(): Pool {
   if (!globalForDb.dbPool) {
     // The pooled (-pooler) URL: right for app traffic on serverless hosts.
-    const pool = new Pool({ connectionString: serverEnv().databaseUrl, max: 5 });
+    const pool = new Pool({ connectionString: withFullTlsVerification(serverEnv().databaseUrl), max: 5 });
     // On Vercel Fluid compute, idle connections are released before the instance suspends.
     attachDatabasePool(pool);
     globalForDb.dbPool = pool;
   }
   return globalForDb.dbPool;
+}
+
+/** Neon URLs say sslmode=require; pg treats that as verify-full today. Say so explicitly. */
+function withFullTlsVerification(url: string) {
+  const parsed = new URL(url);
+  if (["prefer", "require", "verify-ca"].includes(parsed.searchParams.get("sslmode") ?? "")) {
+    parsed.searchParams.set("sslmode", "verify-full");
+  }
+  return parsed.toString();
 }
 
 export async function query<T extends QueryResultRow>(text: string, values: unknown[] = []): Promise<T[]> {

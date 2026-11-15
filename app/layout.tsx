@@ -1,19 +1,24 @@
-import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono } from "next/font/google";
+import type { Metadata } from "next";
+import { Bricolage_Grotesque, Newsreader } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { BagProvider } from "@/components/providers/BagProvider";
-import { SmoothScroll } from "@/components/providers/SmoothScroll";
-import { SiteFooter } from "@/components/sections/SiteFooter";
-import { CustomCursor } from "@/components/CustomCursor";
-import { HudBar } from "@/components/HudBar";
-import { Logo } from "@/components/ui/Logo";
 import "./globals.css";
 
-const panchang = localFont({
-  src: [{ path: "../public/fonts/Panchang-800.woff2", weight: "800" }],
-  variable: "--font-panchang",
+// Each storefront theme has its own type. Only the active theme's faces are
+// used on a page, so none are preloaded.
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
+  preload: false,
+});
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap",
+  preload: false,
 });
 
 const clash = localFont({
@@ -36,45 +41,18 @@ const satoshi = localFont({
   preload: false,
 });
 
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-jetbrains",
-  display: "swap",
-  preload: false,
-});
-
 export const metadata: Metadata = {
-  title: {
-    default: "SSNCEE | Archive, vintage and reworked clothing",
-    template: "%s | SSNCEE",
-  },
-  description:
-    "SSNCEE is an Indian archive, vintage and reworked store, est. 2022. New drops daily, shipping worldwide.",
-};
-
-export const viewport: Viewport = {
-  themeColor: "#0a0a0b",
+  title: "Thrift",
+  description: "Online stores for independent thrift and vintage sellers.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${panchang.variable} ${clash.variable} ${satoshi.variable} ${jetbrains.variable}`}>
-      <body>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-ink"
-        >
-          Skip to main content
-        </a>
-        <SmoothScroll />
-        <BagProvider>
-          <HudBar logo={<Logo />} />
-          {children}
-          <SiteFooter />
-        </BagProvider>
-        <CustomCursor />
-        <div className="grain" aria-hidden />
-      </body>
+    <html
+      lang="en-IN"
+      className={`${newsreader.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable}`}
+    >
+      <body>{children}</body>
     </html>
   );
 }

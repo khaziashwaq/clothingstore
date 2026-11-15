@@ -17,6 +17,14 @@ export function withContext<T>(context: RequestContext, work: (sql: Sql) => Prom
       context.userId ?? "",
     ]);
     await client.query("set local role app_user");
-    return work(async (text, values = []) => (await client.query(text, values)).rows);
+    // One connection runs one query at a time. Queue calls so callers can still
+    // use Promise.all over several queries in the same transaction.
+    let queue: Promise<unknown> = Promise.resolve();
+    const sql: Sql = (text, values = []) => {
+      const run = queue.then(() => client.query(text, values));
+      queue = run.catch(() => undefined);
+      return run.then((result) => result.rows);
+    };
+    return work(sql);
   });
 }

@@ -1,0 +1,196 @@
+import { cache } from "react";
+import { currentStore, storeQuery, type Store } from "@/lib/server/request";
+import { PAGE_SIZE, type Condition, type Filters, type Sort } from "./filters";
+import { parseSettings, type StoreSettings } from "./settings";
+
+export type ProductCard = {
+  id: string;
+  slug: string;
+  title: string;
+  brand: string | null;
+  price: number;
+  originalPrice: number | null;
+  condition: Condition;
+  image: string | null;
+  sizes: string[];
+  available: boolean;
+};
+
+export type ProductDetail = ProductCard & {
+  description: string;
+  defects: string;
+  colour: string | null;
+  measurements: Record<string, number | string>;
+  category: { name: string; slug: string } | null;
+  images: { path: string; alt: string }[];
+  variants: { id: string; size: string; price: number; available: number }[];
+};
+
+export type Storefront = { store: Store; settings: StoreSettings };
+
+/** Images seeded from the old site live in /public; uploaded ones are served from object storage. */
+export const imageUrl = (path: string) => (path.startsWith("/") ? path : `/media/${path}`);
+
+const CARD_COLUMNS = `
+  p.id, p.slug, p.title, p.brand, p.price::int as price, p.original_price::int as "originalPrice",
+  p.condition,
+  (select i.path from product_images i where i.product_id = p.id order by i.position limit 1) as image,
+  (select coalesce(array_agg(v.size order by v.position, v.size), '{}') from product_variants v where v.product_id = p.id) as sizes,
+  exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0) as available`;
+
+const ORDER_BY: Record<Sort, string> = {
+  newest: "p.published_at desc nulls last, p.created_at desc",
+  price_asc: "p.price asc, p.published_at desc",
+  price_desc: "p.price desc, p.published_at desc",
+  popular: "p.popularity desc, p.published_at desc",
+};
+
+/** The current store and its settings, or null on the platform domain. */
+export const getStorefront = cache(async (): Promise<Storefront | null> => {
+  const store = await currentStore();
+  if (!store) return null;
+  const rows = await storeQuery((sql) =>
+    sql<Parameters<typeof parseSettings>[0]>(
+      "select theme, branding, contact, policies, shipping, homepage, cod_enabled from store_settings where store_id = $1",
+      [store.id],
+    ),
+  );
+  if (!rows[0]) return null;
+  return { store, settings: parseSettings(rows[0]) };
+});
+
+export async function listProducts(filters: Filters) {
+  return storeQuery(async (sql, { storeId }) => {
+    const where = ["p.store_id = $1", "p.status = 'published'"];
+    const values: unknown[] = [storeId];
+    const add = (clause: (n: string) => string, value: unknown) => {
+      values.push(value);
+      where.push(clause(`$${values.length}`));
+    };
+
+    if (filters.q) add((n) => `p.search @@ websearch_to_tsquery('simple', ${n})`, filters.q);
+    if (filters.category) {
+      add((n) => `p.category_id = (select c.id from categories c where c.store_id = $1 and c.slug = ${n})`, filters.category);
+    }
+    if (filters.brands.length) add((n) => `p.brand = any(${n}::text[])`, filters.brands);
+    if (filters.conditions.length) add((n) => `p.condition = any(${n}::text[])`, filters.conditions);
+    if (filters.minPrice != null) add((n) => `p.price >= ${n}`, filters.minPrice * 100);
+    if (filters.maxPrice != null) add((n) => `p.price <= ${n}`, filters.maxPrice * 100);
+    if (filters.sizes.length) {
+      add((n) => `exists (select 1 from product_variants v where v.product_id = p.id and v.size = any(${n}::text[]))`, filters.sizes);
+    }
+    if (!filters.includeSold) {
+      where.push("exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0)");
+    }
+
+    values.push(PAGE_SIZE, (filters.page - 1) * PAGE_SIZE);
+    const rows = await sql<ProductCard & { total: number }>(
+      `select ${CARD_COLUMNS}, count(*) over ()::int as total
+       from products p
+       where ${where.join(" and ")}
+       order by ${ORDER_BY[filters.sort]}
+       limit $${values.length - 1} offset $${values.length}`,
+      values,
+    );
+    return { items: rows.map(({ total: _total, ...card }) => card), total: rows[0]?.total ?? 0 };
+  });
+}
+
+/** Filter options that actually exist in this store's published catalogue. */
+export async function catalogueFacets() {
+  return storeQuery(async (sql, { storeId }) => {
+    const [categories, brands, sizes] = await Promise.all([
+      sql<{ name: string; slug: string }>(
+        `select c.name, c.slug from categories c
+         where c.store_id = $1 and exists (select 1 from products p where p.category_id = c.id and p.status = 'published')
+         order by c.position, c.name`,
+        [storeId],
+      ),
+      sql<{ brand: string }>(
+        `select distinct p.brand from products p where p.store_id = $1 and p.status = 'published' and p.brand is not null order by 1`,
+        [storeId],
+      ),
+      sql<{ size: string }>(
+        `select distinct v.size from product_variants v join products p on p.id = v.product_id
+         where p.store_id = $1 and p.status = 'published' order by 1`,
+        [storeId],
+      ),
+    ]);
+    return { categories, brands: brands.map((r) => r.brand), sizes: sizes.map((r) => r.size) };
+  });
+}
+
+export async function newArrivals(limit = 8) {
+  return listProducts({ q: "", category: null, brands: [], sizes: [], conditions: [], minPrice: null, maxPrice: null, includeSold: false, sort: "newest", page: 1 })
+    .then((result) => result.items.slice(0, limit));
+}
+
+export async function trending(limit = 8) {
+  return listProducts({ q: "", category: null, brands: [], sizes: [], conditions: [], minPrice: null, maxPrice: null, includeSold: false, sort: "popular", page: 1 })
+    .then((result) => result.items.slice(0, limit));
+}
+
+export const getProduct = cache(async (slug: string): Promise<ProductDetail | null> => {
+  return storeQuery(async (sql, { storeId }) => {
+    const rows = await sql<ProductCard & Omit<ProductDetail, keyof ProductCard | "images" | "variants">>(
+      `select ${CARD_COLUMNS}, p.description, p.defects, p.colour, p.measurements,
+              (select json_build_object('name', c.name, 'slug', c.slug) from categories c where c.id = p.category_id) as category
+       from products p where p.store_id = $1 and p.slug = $2 and p.status = 'published'`,
+      [storeId, slug],
+    );
+    const product = rows[0];
+    if (!product) return null;
+    const [images, variants] = await Promise.all([
+      sql<{ path: string; alt: string }>("select path, alt from product_images where product_id = $1 order by position", [product.id]),
+      sql<{ id: string; size: string; price: number; available: number }>(
+        `select id, size, coalesce(price_override, $2)::int as price, stock_available as available
+         from product_variants where product_id = $1 order by position, size`,
+        [product.id, product.price],
+      ),
+    ]);
+    return { ...product, images, variants };
+  });
+});
+
+export async function relatedProducts(product: ProductDetail, limit = 4) {
+  return storeQuery(async (sql, { storeId }) =>
+    sql<ProductCard>(
+      `select ${CARD_COLUMNS} from products p
+       where p.store_id = $1 and p.status = 'published' and p.id <> $2
+         and exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0)
+       order by (p.category_id is not distinct from (select category_id from products where id = $2)) desc,
+                (p.brand is not distinct from $3) desc, p.published_at desc
+       limit $4`,
+      [storeId, product.id, product.brand, limit],
+    ),
+  );
+}
+
+export async function listCollections({ featuredOnly = false } = {}) {
+  return storeQuery(async (sql, { storeId }) =>
+    sql<{ id: string; name: string; slug: string; description: string; imagePath: string | null }>(
+      `select c.id, c.name, c.slug, c.description, coalesce(c.image_path,
+         (select i.path from product_collections pc join product_images i on i.product_id = pc.product_id
+          where pc.collection_id = c.id order by pc.position, i.position limit 1)) as "imagePath"
+       from collections c where c.store_id = $1 ${featuredOnly ? "and c.featured" : ""}
+       order by c.position, c.name`,
+      [storeId],
+    ),
+  );
+}
+
+export async function getCollection(slug: string) {
+  return storeQuery(async (sql, { storeId }) => {
+    const rows = await sql<{ id: string; name: string; description: string }>(
+      "select id, name, description from collections where store_id = $1 and slug = $2",
+      [storeId, slug],
+    );
+    if (!rows[0]) return null;
+    const items = await sql<ProductCard>(
+      `select ${CARD_COLUMNS} from products p join product_collections pc on pc.product_id = p.id
+       where pc.collection_id = $1 and p.status = 'published' order by pc.position, p.published_at desc`,
+      [rows[0].id],
+    );
+    return { ...rows[0], items };
+  });
+}
