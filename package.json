@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node --no-warnings --env-file=.env.local db/migrate.ts",
     "test": "node --test --no-warnings 'db/test/*.test.ts' 'lib/**/*.test.ts'",
-    "test:integration": "node --test --no-warnings --env-file=.env.local 'db/integration/*.test.ts'"
+    "test:integration": "node --test --no-warnings --env-file=.env.local 'db/integration/*.test.ts'",
+    "db:seed:ssncee": "node --no-warnings --env-file=.env.local db/seed/ssncee.ts"
   },
   "dependencies": {
     "@neon/auth": "0.8.2",

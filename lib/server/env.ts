@@ -13,12 +13,18 @@ function read() {
   const app = z
     .object({
       NEON_AUTH_COOKIE_SECRET: z.string().min(32, "NEON_AUTH_COOKIE_SECRET must be at least 32 characters"),
+      // The domain stores hang off as subdomains, e.g. rewear.<PLATFORM_DOMAIN>.
+      PLATFORM_DOMAIN: z.string().min(1).default("localhost"),
+      // Local development only: the store served on plain localhost.
+      DEV_STORE_SLUG: z.string().optional(),
     })
     .parse(process.env);
   return {
     databaseUrl: neon.postgres.databaseUrl,
     authBaseUrl: neon.auth.baseUrl,
     authCookieSecret: app.NEON_AUTH_COOKIE_SECRET,
+    platformDomain: app.PLATFORM_DOMAIN,
+    devStoreSlug: process.env.NODE_ENV === "development" ? app.DEV_STORE_SLUG : undefined,
   };
 }
 
