@@ -9,9 +9,6 @@ export type AuthView = "sign-in" | "sign-up" | "forgot-password" | "verify-email
 
 type Result = { error?: { message?: string; status?: number; code?: string } | null };
 
-/** Only same-site paths, so a crafted ?redirectTo= cannot send people elsewhere. */
-export const safeRedirect = (value: string | null | undefined) =>
-  value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : "/account";
 
 const field = "min-h-11 w-full rounded-[var(--control-radius)] border border-rule bg-paper px-3";
 const button = "min-h-12 w-full rounded-[var(--control-radius)] bg-ink font-bold text-paper disabled:opacity-60";

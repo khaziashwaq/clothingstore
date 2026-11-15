@@ -28,8 +28,7 @@ export type ProductDetail = ProductCard & {
 
 export type Storefront = { store: Store; settings: StoreSettings };
 
-/** Images seeded from the old site live in /public; uploaded ones are served from object storage. */
-export const imageUrl = (path: string) => (path.startsWith("/") ? path : `/media/${path}`);
+export { imageUrl } from "./catalog-shared";
 
 const CARD_COLUMNS = `
   p.id, p.slug, p.title, p.brand, p.price::int as price, p.original_price::int as "originalPrice",

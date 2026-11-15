@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { AuthForm, safeRedirect, type AuthView } from "@/components/auth/AuthForm";
+import { AuthForm, type AuthView } from "@/components/auth/AuthForm";
+import { safeRedirect } from "@/lib/auth/redirect";
 import { getStorefront } from "@/lib/storefront/catalog";
 
 const VIEWS: AuthView[] = ["sign-in", "sign-up", "forgot-password", "verify-email"];
