@@ -1,0 +1,14 @@
+import { Parallax } from "./Parallax";
+
+/** One oversized line between sections that drifts sideways as the page scrolls. Still when motion is reduced. */
+export function StatementBand({ text }: { text: string }) {
+  return (
+    <section aria-label={text} className="overflow-hidden border-y border-ink py-5 md:py-8">
+      <Parallax axis="x" strength={0.18}>
+        <p aria-hidden className="display whitespace-nowrap text-[clamp(3rem,10vw,10rem)] leading-none text-accent uppercase">
+          {text} <span className="italic normal-case">{text}</span> {text}
+        </p>
+      </Parallax>
+    </section>
+  );
+}

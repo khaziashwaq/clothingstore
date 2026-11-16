@@ -3,7 +3,7 @@ import { z } from "zod";
 export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "story", "categories", "trending", "newsletter"] as const;
+export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "spotlight", "story", "trending", "categories", "newsletter"] as const;
 export type HomepageSection = (typeof HOMEPAGE_SECTIONS)[number];
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -38,8 +38,9 @@ export const brandingSchema = z.object({
 
 /** Editorial defaults a store can overwrite in its settings. Generic to any thrift store, never store-specific. */
 export const EDITORIAL_DEFAULTS = {
-  heroHeading: "Good clothes deserve another life.",
-  storyHeading: "Not everything deserves to be new.",
+  heroHeading: "The past looks good on you.",
+  statement: "Found, not manufactured.",
+  storyHeading: "Good clothes never really leave.",
   storyBody:
     "Every piece here has lived a little already. We look for the well-made, the unusual and the quietly perfect, check every seam, and photograph each one as it is, flaws included, so it can go on to its next life with you.",
 };

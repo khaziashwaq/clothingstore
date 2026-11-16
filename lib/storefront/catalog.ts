@@ -244,3 +244,25 @@ export async function availableCount(): Promise<number> {
     ))[0].n,
   );
 }
+
+/** Pieces shoppers have saved most, still on sale. Empty until people start saving. */
+export async function mostSaved(limit = 10) {
+  return storeQuery((sql, { storeId }) =>
+    sql<ProductCard>(
+      `select ${CARD_COLUMNS} from products p
+       where p.store_id = $1 and p.status = 'published' and p.popularity > 0
+         and exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0)
+       order by p.popularity desc, p.published_at desc limit $2`,
+      [storeId, limit],
+    ),
+  );
+}
+
+/** The newest piece that is genuinely one of one (a single size, a single unit), with full details. */
+export async function spotlightPiece(candidates: ProductCard[]): Promise<ProductDetail | null> {
+  for (const candidate of candidates.filter((c) => c.available).slice(0, 6)) {
+    const detail = await getProduct(candidate.slug);
+    if (detail && detail.variants.length === 1 && detail.totalUnits === 1) return detail;
+  }
+  return null;
+}

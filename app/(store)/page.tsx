@@ -7,8 +7,12 @@ import { Hero } from "@/components/store/Hero";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { Reveal } from "@/components/store/Reveal";
+import { ContactSheet } from "@/components/store/ContactSheet";
+import { Spotlight } from "@/components/store/Spotlight";
+import { StatementBand } from "@/components/store/StatementBand";
 import { Story } from "@/components/store/Story";
-import { availableCount, catalogueFacets, editorialCollections, getStorefront, newArrivals, trending } from "@/lib/storefront/catalog";
+import { availableCount, catalogueFacets, editorialCollections, getStorefront, mostSaved, newArrivals, spotlightPiece } from "@/lib/storefront/catalog";
+import { EDITORIAL_DEFAULTS } from "@/lib/storefront/settings";
 import { savedProductIds } from "@/lib/storefront/wishlist-data";
 
 function Section({ id, title, href, link = "See all", children }: { id: string; title: string; href?: string; link?: string; children: ReactNode }) {
@@ -32,12 +36,14 @@ export default async function HomePage() {
 
   const [arrivals, popular, facets, collections, saved, available] = await Promise.all([
     newArrivals(12),
-    sections.includes("trending") ? trending(8) : [],
+    sections.includes("trending") ? mostSaved(10) : [],
     sections.includes("categories") ? catalogueFacets() : null,
     sections.includes("collections") ? editorialCollections(5) : [],
     savedProductIds(),
     editorial ? availableCount() : 0,
   ]);
+  // Skip the cover pieces so the spotlight shows something the hero hasn't.
+  const spotlight = sections.includes("spotlight") ? await spotlightPiece([...arrivals.slice(2), ...arrivals.slice(0, 2)]) : null;
 
   return (
     <>
@@ -45,7 +51,12 @@ export default async function HomePage() {
         switch (section) {
           case "hero":
             return editorial
-              ? <EditorialHero key={section} storefront={storefront} covers={arrivals} available={available} />
+              ? (
+                <div key={section}>
+                  <EditorialHero storefront={storefront} covers={arrivals} available={available} contents={collections} />
+                  <StatementBand text={EDITORIAL_DEFAULTS.statement} />
+                </div>
+              )
               : <Hero key={section} storefront={storefront} cover={arrivals[0]} />;
           case "collections":
             return <EditorialCollections key={section} collections={collections} />;
@@ -59,6 +70,8 @@ export default async function HomePage() {
                 )}
               </Section>
             );
+          case "spotlight":
+            return spotlight ? <Spotlight key={section} piece={spotlight} /> : null;
           case "story":
             return <Story key={section} storefront={storefront} image={arrivals[2]?.image ?? arrivals[0]?.image ?? null} />;
           case "categories":
@@ -74,11 +87,8 @@ export default async function HomePage() {
               </Section>
             ) : null;
           case "trending":
-            return popular.length ? (
-              <Section key={section} id="trending-heading" title="Most wanted" href="/shop?sort=popular">
-                <ProductGrid products={popular} storeId={store.id} savedIds={saved} back="/" editorial={false} />
-              </Section>
-            ) : null;
+            // Shown once at least four pieces have been saved, so the ranking means something.
+            return popular.length >= 4 ? <ContactSheet key={section} pieces={popular} /> : null;
           case "newsletter":
             return (
               <section key={section} aria-label="Newsletter" className="mx-auto max-w-[1440px] px-4 pt-32 md:px-8">

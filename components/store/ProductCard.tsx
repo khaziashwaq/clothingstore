@@ -7,17 +7,17 @@ import { Price } from "./Price";
 import { QuickView } from "./QuickView";
 import { WishlistHeart } from "./WishlistHeart";
 
-type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean };
+type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string };
 
 /**
  * A product as an editorial photograph: the image leads, the second photo slips
  * in on hover, and condition is always visible, because second-hand it decides the sale.
  */
-export function ProductCard({ product, storeId, saved, back, priority = false, feature = false }: CardProps) {
+export function ProductCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]" }: CardProps) {
   const off = discountPercent(product.price, product.originalPrice);
   return (
-    <article className="group relative flex h-full flex-col gap-3 transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0">
-      <div className={`relative overflow-hidden rounded-[var(--card-radius)] bg-paper-raised ${feature ? "aspect-[4/5] lg:aspect-auto lg:flex-1" : "aspect-[3/4]"}`}>
+    <article className="group relative flex flex-col gap-3 transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0">
+      <div className={`relative overflow-hidden rounded-[var(--card-radius)] bg-paper-raised ${aspect}`}>
         {product.image && (
           <Image
             src={imageUrl(product.image)}
@@ -57,20 +57,33 @@ export function ProductCard({ product, storeId, saved, back, priority = false, f
 }
 
 /**
- * The discovery grid. Every ninth piece runs large, so browsing reads like a
- * lookbook rather than a spreadsheet. Order follows reading order.
+ * Where each piece sits in the editorial grid. Six placements repeat: widths,
+ * proportions and drops all differ, so a page of pieces reads like a lookbook
+ * spread, while the order still follows reading order. Phones get a staggered
+ * two-up with every fifth piece full width.
  */
+const PLACEMENTS = [
+  { cell: "col-span-2 lg:col-span-5", aspect: "aspect-[4/5]", feature: true },
+  { cell: "lg:col-span-3 lg:mt-24", aspect: "aspect-[3/4]", feature: false },
+  { cell: "mt-10 lg:col-span-4 lg:mt-8", aspect: "aspect-square", feature: false },
+  { cell: "lg:col-span-3", aspect: "aspect-[3/4]", feature: false },
+  { cell: "mt-10 lg:col-span-4 lg:mt-20", aspect: "aspect-[4/5]", feature: false },
+  { cell: "col-span-2 lg:col-span-5 lg:mt-6", aspect: "aspect-[5/4]", feature: true },
+] as const;
+
 export function ProductGrid({ products, storeId, savedIds = [], back = "/", priorityCount = 0, editorial = true }: {
   products: Card[]; storeId: string; savedIds?: string[]; back?: string; priorityCount?: number; editorial?: boolean;
 }) {
   const saved = new Set(savedIds);
+  const asymmetric = editorial && products.length > 3;
   return (
-    <ul className="grid grid-flow-row-dense grid-cols-2 gap-x-4 gap-y-12 lg:grid-cols-4">
+    <ul className={asymmetric ? "grid grid-cols-2 items-start gap-x-4 gap-y-14 lg:grid-cols-12 lg:gap-x-6" : "grid grid-cols-2 items-start gap-x-4 gap-y-12 lg:grid-cols-4"}>
       {products.map((product, index) => {
-        const feature = editorial && index % 9 === 0 && products.length > 4;
+        const place = asymmetric ? PLACEMENTS[index % PLACEMENTS.length] : null;
         return (
-          <li key={product.id} className={feature ? "col-span-2 lg:row-span-2" : ""}>
-            <ProductCard product={product} storeId={storeId} saved={saved.has(product.id)} back={back} priority={index < priorityCount} feature={feature} />
+          <li key={product.id} className={place?.cell ?? ""}>
+            <ProductCard product={product} storeId={storeId} saved={saved.has(product.id)} back={back} priority={index < priorityCount}
+              feature={place?.feature ?? false} aspect={place?.aspect} />
           </li>
         );
       })}

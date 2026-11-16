@@ -10,7 +10,7 @@ export function Story({ storefront, image }: { storefront: Storefront; image: st
   const heading = story.heading || EDITORIAL_DEFAULTS.storyHeading;
   const body = story.body || EDITORIAL_DEFAULTS.storyBody;
   return (
-    <section aria-labelledby="story-heading" className="mt-32 bg-ink py-24 text-paper md:py-32">
+    <section aria-labelledby="story-heading" className="mt-28 bg-accent py-24 text-accent-ink md:py-32">
       <div className="mx-auto grid max-w-[1440px] grid-cols-12 items-center gap-6 px-4 md:px-8">
         <Reveal className="col-span-12 md:col-span-7">
           <h2 id="story-heading" className="display text-[clamp(3rem,8vw,8rem)] leading-[0.9] [text-wrap:balance]">{heading}</h2>
@@ -23,7 +23,7 @@ export function Story({ storefront, image }: { storefront: Storefront; image: st
               </div>
             </Parallax>
           )}
-          <p className="text-lg leading-relaxed text-paper/85">{body.split(/\n{2,}/)[0]}</p>
+          <p className="text-lg leading-relaxed opacity-90">{body.split(/\n{2,}/)[0]}</p>
           <Link href="/about" className="nav-link label inline-flex min-h-11 w-fit items-center">Our story</Link>
         </div>
       </div>
