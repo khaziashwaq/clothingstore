@@ -10,7 +10,7 @@ export function EditorialCollections({ collections }: { collections: EditorialCo
   if (!collections.length) return null;
   return (
     <section aria-labelledby="collections-heading" className="mx-auto max-w-[1440px] px-4 pt-24 md:px-8">
-      <h2 id="collections-heading" className="sr-only">Collections</h2>
+      <h2 id="collections-heading" className="display mb-16 border-b border-rule pb-4 text-[clamp(2.4rem,5vw,4.5rem)] leading-none">The thrift edit</h2>
       <div className="flex flex-col gap-24 md:gap-32">
         {collections.map((c, i) => {
           const [a, b, d] = c.images;

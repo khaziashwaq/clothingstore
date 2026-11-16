@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import type { CSSProperties, ReactNode } from "react";
+import { ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { BagDrawer } from "@/components/store/BagDrawer";
 import { BottomNav } from "@/components/store/BottomNav";
+import { Cursor } from "@/components/store/motion/Cursor";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { getStorefront, imageUrl } from "@/lib/storefront/catalog";
@@ -35,11 +36,13 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       </a>
       <StoreHeader storefront={storefront} />
       <main id="main" tabIndex={-1} className="pb-16 md:pb-0">
-        {children}
+        {/* Pages cross-fade; a piece's photo travels from the grid to its own page. */}
+        <ViewTransition>{children}</ViewTransition>
       </main>
       <StoreFooter storefront={storefront} />
       <BagDrawer storeId={storefront.store.id} />
       <BottomNav storeId={storefront.store.id} />
+      <Cursor />
     </div>
   );
 }

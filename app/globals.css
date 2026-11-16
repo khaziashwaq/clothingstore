@@ -261,3 +261,39 @@
     background: transparent;
   }
 }
+
+/* The custom cursor: a ring beside the real pointer that opens into a label over photographs. */
+.site-cursor > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin: 12px 0 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ink, #2a2018);
+  color: transparent;
+  font-size: 0.8rem;
+  transition: width 220ms ease, height 220ms ease, background-color 220ms ease, color 120ms ease;
+}
+.site-cursor[data-active="true"] > span {
+  width: 64px;
+  height: 64px;
+  background: var(--accent, #5b5e34);
+  border-color: transparent;
+  color: var(--accent-ink, #f2ece1);
+}
+
+/* Hero entrance: the headline rises out of a mask, then the photographs settle in. Runs once. */
+@keyframes rise-line {
+  from { transform: translateY(105%); }
+}
+@keyframes settle {
+  from { opacity: 0; transform: translateY(36px) scale(0.97); }
+}
+.enter-rise { display: block; overflow: hidden; }
+.enter-rise > span { display: block; animation: rise-line 900ms cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.enter-settle { animation: settle 1000ms cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .enter-rise > span, .enter-settle { animation: none; }
+}

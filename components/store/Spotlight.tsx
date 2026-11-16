@@ -30,7 +30,7 @@ export function Spotlight({ piece }: { piece: ProductDetail }) {
           )}
         </Reveal>
         <Reveal delay={120} className="relative z-10 col-span-11 col-start-2 -mt-24 border border-ink bg-paper p-6 md:col-span-5 md:col-start-6 md:row-start-1 md:mt-24 md:p-8">
-          <p className="label text-highlight">One of one. Only this one exists here.</p>
+          <p className="label text-highlight">One of a kind. Only this one exists here.</p>
           <h2 id="spotlight-heading" className="display mt-3 text-[clamp(2.2rem,4vw,3.75rem)] leading-[0.95] [text-wrap:balance]">{piece.title}</h2>
           <dl className="mt-6 border-t border-ink">
             {facts.map(([label, value]) => (

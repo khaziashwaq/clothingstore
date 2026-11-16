@@ -7,6 +7,7 @@ import { Hero } from "@/components/store/Hero";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { Reveal } from "@/components/store/Reveal";
+import { Archive } from "@/components/store/archive/Archive";
 import { ContactSheet } from "@/components/store/ContactSheet";
 import { Spotlight } from "@/components/store/Spotlight";
 import { StatementBand } from "@/components/store/StatementBand";
@@ -62,7 +63,7 @@ export default async function HomePage() {
             return <EditorialCollections key={section} collections={collections} />;
           case "new_arrivals":
             return (
-              <Section key={section} id="arrivals-heading" title="Just in" href="/shop" link="Shop everything">
+              <Section key={section} id="arrivals-heading" title="Freshly discovered" href="/shop" link="Shop everything">
                 {arrivals.length ? (
                   <ProductGrid products={arrivals} storeId={store.id} savedIds={saved} back="/" />
                 ) : (
@@ -70,6 +71,8 @@ export default async function HomePage() {
                 )}
               </Section>
             );
+          case "archive":
+            return <Archive key={section} items={arrivals.filter((a) => a.available).map((a) => ({ id: a.id, slug: a.slug, title: a.title, brand: a.brand, price: a.price, image: a.image }))} />;
           case "spotlight":
             return spotlight ? <Spotlight key={section} piece={spotlight} /> : null;
           case "story":

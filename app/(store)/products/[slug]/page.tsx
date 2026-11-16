@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToBag } from "@/components/store/AddToBag";
 import { Price } from "@/components/store/Price";
+import { ProductGallery } from "@/components/store/ProductGallery";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { Reveal } from "@/components/store/Reveal";
 import { WishlistHeart } from "@/components/store/WishlistHeart";
@@ -62,20 +62,7 @@ export default async function ProductPage({ params }: PageProps) {
       </header>
 
       <div className="mt-6 grid gap-x-6 gap-y-10 lg:mt-[-2.5rem] lg:grid-cols-12">
-        {/* Plates. Phones: a swipeable strip. Desktop: a column of photographs in changing widths. */}
-        <section aria-label={`${product.images.length} photos`} className="lg:order-2 lg:col-span-5 lg:col-start-4">
-          <ul className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 lg:mx-0 lg:grid lg:grid-cols-6 lg:gap-3 lg:overflow-visible lg:px-0">
-            {product.images.map((image, index) => {
-              const shape = index === 0 ? "aspect-[4/5] lg:col-span-6" : index % 4 === 1 ? "aspect-[3/4] lg:col-span-4" : index % 4 === 2 ? "aspect-[3/4] lg:col-span-2 lg:mt-16 lg:aspect-[2/3]" : index % 4 === 3 ? "aspect-[3/4] lg:col-span-3" : "aspect-[3/4] lg:col-span-3 lg:mt-10";
-              return (
-                <li key={image.path} className={`relative w-[86%] shrink-0 snap-center overflow-hidden bg-paper-raised lg:w-auto ${shape}`}>
-                  <Image src={imageUrl(image.path)} alt={image.alt} fill priority={index === 0} sizes="(min-width: 1024px) 42vw, 86vw" className="object-cover" />
-                  <span className="label absolute bottom-2 left-2 bg-paper/85 px-2 tabular-nums" aria-hidden>{String(index + 1).padStart(2, "0")} / {String(product.images.length).padStart(2, "0")}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+        <ProductGallery productId={product.id} images={product.images} />
 
         {/* Buying. */}
         <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:order-3 lg:col-span-4 lg:self-start lg:pt-16">

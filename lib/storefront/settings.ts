@@ -3,7 +3,7 @@ import { z } from "zod";
 export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "spotlight", "story", "trending", "categories", "newsletter"] as const;
+export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "archive", "spotlight", "story", "trending", "categories", "newsletter"] as const;
 export type HomepageSection = (typeof HOMEPAGE_SECTIONS)[number];
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);

@@ -1,8 +1,10 @@
 import Image from "next/image";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { discountPercent } from "@/lib/money";
 import { imageUrl, type ProductCard as Card } from "@/lib/storefront/catalog";
 import { CONDITION_LABELS } from "@/lib/storefront/filters";
+import { Tilt } from "./motion/Tilt";
 import { Price } from "./Price";
 import { QuickView } from "./QuickView";
 import { WishlistHeart } from "./WishlistHeart";
@@ -17,7 +19,9 @@ export function ProductCard({ product, storeId, saved, back, priority = false, f
   const off = discountPercent(product.price, product.originalPrice);
   return (
     <article className="group relative flex flex-col gap-3 transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0">
-      <div className={`relative overflow-hidden rounded-[var(--card-radius)] bg-paper-raised ${aspect}`}>
+      <Tilt>
+      <ViewTransition name={`piece-${product.id}`}>
+      <div data-cursor={product.available ? "View" : "Sold"} className={`relative overflow-hidden rounded-[var(--card-radius)] bg-paper-raised ${aspect}`}>
         {product.image && (
           <Image
             src={imageUrl(product.image)}
@@ -42,6 +46,8 @@ export function ProductCard({ product, storeId, saved, back, priority = false, f
           </div>
         )}
       </div>
+      </ViewTransition>
+      </Tilt>
       <div className="flex flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
           {product.brand ? <p className="label text-ink-soft">{product.brand}</p> : <span />}
