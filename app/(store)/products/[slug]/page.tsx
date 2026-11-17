@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import { AddToBag } from "@/components/store/AddToBag";
 import { Price } from "@/components/store/Price";
 import { ProductGallery } from "@/components/store/ProductGallery";
+import { cameraDate } from "@/components/store/ProductCard";
+import { SpinBadge } from "@/components/store/SpinBadge";
+import { formatPaise, discountPercent } from "@/lib/money";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { Reveal } from "@/components/store/Reveal";
 import { WishlistHeart } from "@/components/store/WishlistHeart";
@@ -44,6 +47,8 @@ export default async function ProductPage({ params }: PageProps) {
   const back = `/products/${product.slug}`;
   const oneOfOne = product.variants.length === 1 && product.totalUnits === 1;
   const policies = storefront.settings.policies;
+  const y2k = storefront.settings.theme === "y2k_archive";
+  const off = discountPercent(product.price, product.originalPrice);
 
   return (
     <article className="mx-auto max-w-[1440px] px-4 pt-6 md:px-8">
@@ -58,15 +63,24 @@ export default async function ProductPage({ params }: PageProps) {
           <span>{product.brand ?? storefront.store.name}</span>
           <span>{product.available ? (oneOfOne ? "One of one" : "Available") : "Sold"}</span>
         </div>
-        <h1 className="display mt-2 text-[clamp(2.8rem,8.5vw,9rem)] leading-[0.85] [text-wrap:balance] lg:max-w-[14ch]">{product.title}</h1>
+        <h1 className={`display mt-2 leading-[0.85] [text-wrap:balance] ${y2k ? "text-[clamp(2.2rem,5.6vw,5.75rem)] lg:max-w-[18ch]" : "text-[clamp(2.8rem,8.5vw,9rem)] lg:max-w-[14ch]"}`}>{product.title}</h1>
       </header>
 
       <div className="mt-6 grid gap-x-6 gap-y-10 lg:mt-[-2.5rem] lg:grid-cols-12">
-        <ProductGallery productId={product.id} images={product.images} />
+        <ProductGallery productId={product.id} images={product.images} stamp={y2k ? cameraDate(product.publishedAt) : null} />
 
         {/* Buying. */}
         <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:order-3 lg:col-span-4 lg:self-start lg:pt-16">
-          <Price price={product.price} original={product.originalPrice} size="large" />
+          {y2k ? (
+            <div className="flex items-center justify-between gap-4">
+              <p className="chrome-tag inline-flex w-fit -rotate-2 items-baseline gap-2 px-5 py-1.5 text-2xl font-bold">
+                {formatPaise(product.price)}
+                {off !== null && product.originalPrice !== null && <s className="text-base font-normal text-ink-soft"><span className="sr-only">Was </span>{formatPaise(product.originalPrice)}</s>}
+              </p>
+              <SpinBadge text={[CONDITION_LABELS[product.condition], product.variants.length === 1 ? product.variants[0].size : `${product.variants.length} sizes`, product.brand ?? storefront.store.name].join(" \u2022 ")}
+                center={oneOfOne ? "1 of 1" : off !== null ? `-${off}%` : "Found"} />
+            </div>
+          ) : <Price price={product.price} original={product.originalPrice} size="large" />}
           {oneOfOne && product.available && <p className="label text-highlight">One of one. When it's gone, it's gone.</p>}
           {product.variants.length === 1 && <p className="flex justify-between gap-4 border-y border-rule py-3"><span className="label text-ink-soft">Size</span><span>{product.variants[0].size}</span></p>}
           <AddToBag storeId={storefront.store.id} variants={product.variants} />

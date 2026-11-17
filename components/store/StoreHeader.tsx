@@ -10,7 +10,7 @@ export function StoreHeader({ storefront }: { storefront: Storefront }) {
   const { store, settings } = storefront;
   const logo = settings.branding.logo_path;
   return (
-    <header className="sticky top-0 z-30 border-b border-rule bg-paper/92 backdrop-blur">
+    <header className="site-header sticky top-0 z-30 border-b border-rule bg-paper/92 backdrop-blur">
       {settings.branding.promo_banner && <p className="label bg-ink px-4 py-1.5 text-center text-paper">{settings.branding.promo_banner}</p>}
       <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto] items-center gap-4 px-4 py-1 md:grid-cols-[1fr_auto_1fr] md:px-8">
         <Link href="/" className="flex min-h-11 items-center justify-self-start" aria-label={`${store.name}, home`}>

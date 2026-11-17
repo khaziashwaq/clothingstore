@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PlatformHome } from "@/components/platform/PlatformHome";
 import { EditorialCollections } from "@/components/store/EditorialCollections";
 import { EditorialHero } from "@/components/store/EditorialHero";
+import { Y2KHero } from "@/components/store/Y2KHero";
 import { Hero } from "@/components/store/Hero";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -13,7 +14,7 @@ import { Spotlight } from "@/components/store/Spotlight";
 import { StatementBand } from "@/components/store/StatementBand";
 import { Story } from "@/components/store/Story";
 import { availableCount, catalogueFacets, editorialCollections, getStorefront, mostSaved, newArrivals, spotlightPiece } from "@/lib/storefront/catalog";
-import { EDITORIAL_DEFAULTS } from "@/lib/storefront/settings";
+import { EDITORIAL_DEFAULTS, Y2K_DEFAULTS, isEditorial } from "@/lib/storefront/settings";
 import { savedProductIds } from "@/lib/storefront/wishlist-data";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -41,7 +42,8 @@ export default async function HomePage() {
   if (!storefront) return <PlatformHome />;
   const { store, settings } = storefront;
   const sections = settings.homepage.sections;
-  const editorial = settings.theme === "vintage_editorial";
+  const editorial = isEditorial(settings.theme);
+  const y2k = settings.theme === "y2k_archive";
 
   const [arrivals, popular, facets, collections, saved, available] = await Promise.all([
     newArrivals(12),
@@ -62,8 +64,10 @@ export default async function HomePage() {
             return editorial
               ? (
                 <div key={section}>
-                  <EditorialHero storefront={storefront} covers={arrivals} available={available} contents={collections} />
-                  <StatementBand text={EDITORIAL_DEFAULTS.statement} />
+                  {y2k
+                    ? <Y2KHero storefront={storefront} covers={arrivals} available={available} contents={collections} />
+                    : <EditorialHero storefront={storefront} covers={arrivals} available={available} contents={collections} />}
+                  <StatementBand text={y2k ? Y2K_DEFAULTS.statement : EDITORIAL_DEFAULTS.statement} tone={y2k ? "pink" : "plain"} />
                 </div>
               )
               : <Hero key={section} storefront={storefront} cover={arrivals[0]} />;

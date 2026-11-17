@@ -1,7 +1,7 @@
 /**
  * Platform operator: creates a store.
  *
- *   npm run store:create -- --slug rewear --name "ReWear Studio" [--theme vintage_editorial] [--activate]
+ *   npm run store:create -- --slug rewear --name "ReWear Studio" [--theme vintage_editorial|minimal_streetwear|playful_thrift|y2k_archive] [--activate]
  *
  * The store starts as a draft unless --activate is passed. Afterwards:
  *   1. add its owner:     npm run store:add-member -- --store rewear --email owner@example.com --role owner
@@ -14,7 +14,7 @@ const { values } = parseArgs({
   options: { slug: { type: "string" }, name: { type: "string" }, theme: { type: "string", default: "minimal_streetwear" }, activate: { type: "boolean", default: false } },
 });
 if (!values.slug || !values.name) throw new Error('Usage: --slug <slug> --name "<Store name>" [--theme <theme>] [--activate]');
-if (!["vintage_editorial", "minimal_streetwear", "playful_thrift"].includes(values.theme!)) throw new Error("Unknown theme");
+if (!["vintage_editorial", "minimal_streetwear", "playful_thrift", "y2k_archive"].includes(values.theme!)) throw new Error("Unknown theme");
 
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL_UNPOOLED });
 await client.connect();

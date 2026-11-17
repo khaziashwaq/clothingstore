@@ -1,21 +1,41 @@
 import Image from "next/image";
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { discountPercent } from "@/lib/money";
-import { imageUrl, type ProductCard as Card } from "@/lib/storefront/catalog";
+import { discountPercent, formatPaise } from "@/lib/money";
+import { getStorefront, imageUrl, type ProductCard as Card } from "@/lib/storefront/catalog";
 import { CONDITION_LABELS } from "@/lib/storefront/filters";
 import { Tilt } from "./motion/Tilt";
 import { Price } from "./Price";
 import { QuickView } from "./QuickView";
 import { WishlistHeart } from "./WishlistHeart";
 
-type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string };
+type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string; look?: "y2k" | "default"; index?: number };
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+/** True when the piece was listed in the last seven days. */
+export const isNew = (publishedAt: Card["publishedAt"], now = Date.now()) =>
+  !!publishedAt && now - new Date(publishedAt).getTime() < WEEK;
+
+/** "M" reads as "Size M"; a size written as words ("Fits S", "W32 L30") stands alone. */
+const sizeLabel = (size: string) => (/^(\d+|[A-Z]{1,4})$/i.test(size) ? `Size ${size}` : size);
+
+/** The listing date as a 2000s camera would burn it into the corner: '26 11 15. */
+export function cameraDate(publishedAt: Card["publishedAt"]) {
+  if (!publishedAt) return null;
+  const d = new Date(publishedAt);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `'${two(d.getFullYear() % 100)} ${two(d.getMonth() + 1)} ${two(d.getDate())}`;
+}
 
 /**
  * A product as an editorial photograph: the image leads, the second photo slips
  * in on hover, and condition is always visible, because second-hand it decides the sale.
  */
-export function ProductCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]" }: CardProps) {
+export function ProductCard(props: CardProps) {
+  return props.look === "y2k" ? <Y2KCard {...props} /> : <EditorialCard {...props} />;
+}
+
+function EditorialCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]" }: CardProps) {
   const off = discountPercent(product.price, product.originalPrice);
   return (
     <article className="group relative flex flex-col gap-3 transition-transform duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0">
@@ -63,6 +83,73 @@ export function ProductCard({ product, storeId, saved, back, priority = false, f
 }
 
 /**
+ * Y2K Archive: each piece as a flash photo pinned to the wall. The real listing
+ * date is burned into the corner; stickers appear only when they are true (listed
+ * this week, the only unit, reduced); the price sits on a chrome tag.
+ */
+function Y2KCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]", index = 0 }: CardProps) {
+  const off = discountPercent(product.price, product.originalPrice);
+  const stamp = cameraDate(product.publishedAt);
+  const fresh = product.available && isNew(product.publishedAt);
+  const lastOne = product.available && product.units === 1;
+  const tilt = ["-rotate-[0.8deg]", "rotate-[0.6deg]", "rotate-[1deg]", "-rotate-[0.4deg]"][index % 4];
+  return (
+    <article className={`group relative flex flex-col ${tilt} transition-transform duration-300 hover:rotate-0 motion-reduce:transition-none`}>
+      <Tilt>
+      <ViewTransition name={`piece-${product.id}`}>
+      <div data-cursor={product.available ? "View" : "Sold"}
+        className={`flash-photo relative overflow-hidden rounded-[var(--card-radius)] bg-paper-raised ring-1 ring-ink/70 shadow-[0_14px_30px_-18px_rgb(20_20_23/0.7)] ${aspect}`}>
+        {product.image && (
+          <Image src={imageUrl(product.image)} alt="" fill priority={priority}
+            sizes={feature ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
+            className={`object-cover transition duration-700 ease-out group-hover:scale-[1.05] motion-reduce:transition-none ${product.hoverImage ? "group-hover:opacity-0" : ""} ${product.available ? "" : "grayscale"}`} />
+        )}
+        {product.hoverImage && (
+          <Image src={imageUrl(product.hoverImage)} alt="" fill sizes={feature ? "50vw" : "25vw"}
+            className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100 motion-reduce:transition-none" />
+        )}
+        {/* One sticker at most, the most useful one, so each still means something. */}
+        <div className={`absolute top-3 left-3 z-10 ${["-rotate-12", "rotate-6", "-rotate-3", "rotate-12"][index % 4]}`}>
+          {!product.available ? <span className="sticker block bg-ink px-3 py-1.5 text-sm text-paper">Sold</span>
+            : off !== null ? <span className="sticker grid size-14 place-items-center rounded-full bg-[var(--ice)] text-sm">{off}% off</span>
+            : fresh ? <span className="sticker grid size-14 place-items-center rounded-full bg-[var(--pink)] text-base">New</span>
+            : lastOne ? <span className="sticker block rounded-sm bg-[var(--ice)] px-2 py-1 text-xs">1 of 1</span>
+            : null}
+        </div>
+        <WishlistHeart productId={product.id} saved={saved} back={back} title={product.title} />
+        {stamp && <span aria-hidden className="date-stamp absolute right-3 bottom-[13%] z-10 text-xl md:text-2xl">{stamp}</span>}
+        {product.available && (
+          <div className="absolute bottom-3 left-3 z-10 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+            <QuickView slug={product.slug} title={product.title} storeId={storeId} />
+          </div>
+        )}
+      </div>
+      </ViewTransition>
+      </Tilt>
+      <p className="chrome-tag relative z-10 -mt-4 ml-3 inline-flex w-fit -rotate-2 items-baseline gap-2 px-3.5 py-1 text-base font-bold transition-transform group-hover:-rotate-4 motion-reduce:transition-none">
+        {formatPaise(product.price)}
+        {off !== null && product.originalPrice !== null && (
+          <s className="text-sm font-normal text-ink-soft"><span className="sr-only">Was </span>{formatPaise(product.originalPrice)}</s>
+        )}
+      </p>
+      <div className="mt-3 flex flex-col gap-1.5">
+        <p className="label flex items-center justify-between gap-3 text-[0.8rem] text-ink-soft">
+          <span className="inline-flex items-center gap-1.5">
+            {product.available ? <><span aria-hidden className="status-light" />Available</> : "Gone"}
+            {product.sizes.length > 0 && <span>· {product.sizes.length === 1 ? sizeLabel(product.sizes[0]) : `${product.sizes.length} sizes`}</span>}
+          </span>
+          <span>{CONDITION_LABELS[product.condition]}</span>
+        </p>
+        <h3 className={`font-bold leading-tight uppercase [font-stretch:110%] ${feature ? "text-xl md:text-2xl" : "text-[0.95rem]"}`}>
+          <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 after:z-0">{product.title}</Link>
+        </h3>
+        {product.brand && <p className="font-[family-name:var(--font-bodoni)] text-ink-soft italic">by {product.brand}</p>}
+      </div>
+    </article>
+  );
+}
+
+/**
  * Where each piece sits in the editorial grid. Six placements repeat: widths,
  * proportions and drops all differ, so a page of pieces reads like a lookbook
  * spread, while the order still follows reading order. Phones get a staggered
@@ -77,19 +164,20 @@ const PLACEMENTS = [
   { cell: "col-span-2 lg:col-span-5 lg:mt-6", aspect: "aspect-[5/4]", feature: true },
 ] as const;
 
-export function ProductGrid({ products, storeId, savedIds = [], back = "/", priorityCount = 0, editorial = true }: {
+export async function ProductGrid({ products, storeId, savedIds = [], back = "/", priorityCount = 0, editorial = true }: {
   products: Card[]; storeId: string; savedIds?: string[]; back?: string; priorityCount?: number; editorial?: boolean;
 }) {
+  const look = (await getStorefront())?.settings.theme === "y2k_archive" ? "y2k" : "default";
   const saved = new Set(savedIds);
   const asymmetric = editorial && products.length > 3;
   return (
-    <ul className={asymmetric ? "grid grid-cols-2 items-start gap-x-4 gap-y-14 lg:grid-cols-12 lg:gap-x-6" : "grid grid-cols-2 items-start gap-x-4 gap-y-12 lg:grid-cols-4"}>
+    <ul className={asymmetric ? `grid grid-cols-2 items-start gap-x-4 ${look === "y2k" ? "gap-y-16" : "gap-y-14"} lg:grid-cols-12 lg:gap-x-6` : "grid grid-cols-2 items-start gap-x-4 gap-y-12 lg:grid-cols-4"}>
       {products.map((product, index) => {
         const place = asymmetric ? PLACEMENTS[index % PLACEMENTS.length] : null;
         return (
           <li key={product.id} className={place?.cell ?? ""}>
             <ProductCard product={product} storeId={storeId} saved={saved.has(product.id)} back={back} priority={index < priorityCount}
-              feature={place?.feature ?? false} aspect={place?.aspect} />
+              feature={place?.feature ?? false} aspect={place?.aspect} look={look} index={index} />
           </li>
         );
       })}

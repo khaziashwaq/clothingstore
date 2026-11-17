@@ -102,6 +102,154 @@
   --body-leading: 1.55;
 }
 
+/*
+ * Y2K Archive: an underground thrift label's website, found in 2003. Cool silver
+ * paper and charcoal ink; muted pink and icy blue only ever as fills (never as
+ * text: too pale to read); chrome on the wordmark, prices and buttons; one amber
+ * readout, the camera date stamp, which shows the day each piece was listed.
+ * Type is one grotesk at two widths: stretched for display, narrowed for labels.
+ */
+[data-theme="y2k_archive"] {
+  --paper: #e9eaee;
+  --paper-raised: #f6f6f8;
+  --ink: #141417;
+  --ink-soft: #52545d;
+  --rule: #b6b9c3;
+  --accent: #141417;
+  --accent-ink: #f6f6f8;
+  --highlight: #141417;
+  --pink: #f3b9c9;
+  --ice: #b9def2;
+  --stamp: #ff9a2e;
+  --sold: #141417;
+  --chrome: linear-gradient(180deg, #ffffff 0%, #d9dce2 30%, #8e929c 49%, #5f636c 51%, #c5c9d1 72%, #ffffff 100%);
+  --chrome-soft: linear-gradient(180deg, #fdfdfe 0%, #dcdfe5 45%, #b8bcc5 55%, #eef0f3 100%);
+  --display: var(--font-archivo), "Arial Black", sans-serif;
+  --body: var(--font-satoshi), "Helvetica Neue", Arial, sans-serif;
+  --label: var(--font-archivo), "Arial Narrow", sans-serif;
+  --display-weight: 850;
+  --display-tracking: -0.02em;
+  --card-radius: 2px;
+  --control-radius: 999px;
+  --body-leading: 1.55;
+  /* A faint scan-line grain over the paper, like a CRT or a cheap scanner bed. */
+  background-image: repeating-linear-gradient(0deg, rgb(20 20 23 / 0.025) 0 1px, transparent 1px 3px);
+}
+[data-theme="y2k_archive"] .display { font-stretch: 125%; text-transform: uppercase; }
+[data-theme="y2k_archive"] .label {
+  font-stretch: 62%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Buttons: chrome pills on charcoal, inverted on hover. */
+[data-theme="y2k_archive"] :is(button, a).bg-ink {
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 0 #fff;
+}
+[data-theme="y2k_archive"] .nav-link[aria-current="page"] {
+  background: var(--ice);
+  border-radius: 999px;
+  padding-inline: 0.75rem;
+}
+
+/* Chrome lettering for the masthead and big numbers. */
+.chrome-text {
+  background: var(--chrome);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(20 20 23 / 0.55);
+  filter: drop-shadow(0 2px 0 rgb(255 255 255 / 0.9)) drop-shadow(0 6px 10px rgb(20 20 23 / 0.18));
+}
+/* A chrome price tag: legible charcoal type on a polished bar. */
+.chrome-tag {
+  background: var(--chrome-soft);
+  color: var(--ink);
+  border: 1px solid rgb(20 20 23 / 0.45);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(20 20 23 / 0.2), 0 3px 8px -4px rgb(20 20 23 / 0.5);
+  font-variant-numeric: tabular-nums;
+}
+/* Sticker: a die-cut label slapped onto a photo, with a white edge and a soft lift. */
+.sticker {
+  font-family: var(--label);
+  font-stretch: 62%;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--ink);
+  box-shadow: 0 0 0 2px #fff, 0 4px 10px -3px rgb(20 20 23 / 0.45);
+}
+/* The camera date stamp burned into the corner of a photo. */
+.date-stamp {
+  font-family: var(--font-stamp), ui-monospace, monospace;
+  color: var(--stamp);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 6px rgb(255 120 0 / 0.75), 0 0 1px #ff6a00;
+  font-variant-numeric: tabular-nums;
+}
+/* On-camera flash: a hot centre and falling-off corners. */
+.flash-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(255 255 255 / 0.22), transparent 55%),
+    radial-gradient(ellipse at center, transparent 58%, rgb(20 20 23 / 0.22) 100%);
+  z-index: 1;
+}
+/* Pointing at a piece fires the flash once. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .flash-photo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: #fff;
+    opacity: 0;
+  }
+  .group:hover .flash-photo::before { animation: camera-flash 520ms ease-out; }
+}
+@keyframes camera-flash { 0% { opacity: 0; } 12% { opacity: 0.85; } 100% { opacity: 0; } }
+
+/* Availability: a status light that breathes while a piece can still be bought. */
+.status-light {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #34c46a;
+  box-shadow: 0 0 0 2px rgb(52 196 106 / 0.25);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .status-light { animation: status-breathe 1.8s ease-in-out infinite; }
+  .spin-slow { animation: spin-slow 9s linear infinite; }
+}
+@keyframes status-breathe { 50% { box-shadow: 0 0 0 5px rgb(52 196 106 / 0); } }
+@keyframes spin-slow { to { rotate: 360deg; } }
+
+/* Segmented loading bar, like an old progress dialog. */
+.y2k-loader {
+  width: min(18rem, 70vw);
+  height: 1.25rem;
+  padding: 2px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+.y2k-loader > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 13px);
+  animation: y2k-load 1.4s steps(12) infinite;
+}
+@keyframes y2k-load { from { width: 4%; } to { width: 100%; } }
+
 .display {
   font-family: var(--display);
   font-weight: var(--display-weight);
@@ -332,3 +480,10 @@
 @keyframes scroll-tint { from { background-color: var(--paper); color: var(--ink); } }
 @keyframes scroll-unveil { from { clip-path: inset(22% 18% 22% 18%); } to { clip-path: inset(0); } }
 @keyframes scroll-unveil-photo { from { scale: 1.25; } to { scale: 1; } }
+
+/* Y2K header: a glossy toolbar. */
+[data-theme="y2k_archive"] .site-header {
+  background: var(--chrome-soft);
+  border-bottom-color: var(--ink);
+  box-shadow: 0 1px 0 #fff inset, 0 6px 16px -14px rgb(20 20 23 / 0.6);
+}

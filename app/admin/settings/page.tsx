@@ -43,6 +43,7 @@ export default async function SettingsPage() {
             <option value="vintage_editorial">Vintage Editorial: cream paper, serif, magazine layout</option>
             <option value="minimal_streetwear">Minimal Streetwear: black and white, bold type</option>
             <option value="playful_thrift">Playful Thrift: pastels, playful type</option>
+            <option value="y2k_archive">Y2K Archive: chrome, flash photography, stickers</option>
           </select>
         </label>
         <div className="grid grid-cols-2 gap-3">

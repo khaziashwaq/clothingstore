@@ -11,7 +11,8 @@ type Photo = { path: string; alt: string };
  * changing widths. Any photo opens full-screen to zoom, with arrows (and arrow
  * keys) to step through the other angles.
  */
-export function ProductGallery({ productId, images }: { productId: string; images: Photo[] }) {
+/** `stamp`: Y2K Archive burns the listing date into the first photo, camera style. */
+export function ProductGallery({ productId, images, stamp }: { productId: string; images: Photo[]; stamp?: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -27,9 +28,10 @@ export function ProductGallery({ productId, images }: { productId: string; image
           const shape = index === 0 ? "aspect-[4/5] lg:col-span-6" : index % 4 === 1 ? "aspect-[3/4] lg:col-span-4" : index % 4 === 2 ? "aspect-[3/4] lg:col-span-2 lg:mt-16 lg:aspect-[2/3]" : index % 4 === 3 ? "aspect-[3/4] lg:col-span-3" : "aspect-[3/4] lg:col-span-3 lg:mt-10";
           const photo = (
             <button type="button" onClick={() => open(index)} data-cursor="Zoom" aria-label={`Zoom photo ${index + 1} of ${total}`}
-              className="group relative block size-full cursor-zoom-in overflow-hidden bg-paper-raised">
+              className={`group relative block size-full cursor-zoom-in overflow-hidden bg-paper-raised ${stamp ? "flash-photo ring-1 ring-ink/70" : ""}`}>
               <Image src={imageUrl(image.path)} alt={image.alt} fill priority={index === 0} sizes="(min-width: 1024px) 42vw, 86vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03] motion-reduce:transition-none" />
-              <span className="label absolute bottom-2 left-2 bg-paper/85 px-2 tabular-nums" aria-hidden>{pad(index + 1)} / {pad(total)}</span>
+              <span className="label absolute bottom-2 left-2 z-10 bg-paper/85 px-2 tabular-nums" aria-hidden>{pad(index + 1)} / {pad(total)}</span>
+              {stamp && index === 0 && <span aria-hidden className="date-stamp absolute right-3 bottom-[13%] z-10 text-2xl md:text-3xl">{stamp}</span>}
             </button>
           );
           return (

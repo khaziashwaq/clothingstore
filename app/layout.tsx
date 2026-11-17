@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Newsreader } from "next/font/google";
+import { Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Newsreader, VT323 } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -39,6 +39,24 @@ const bricolage = Bricolage_Grotesque({
   preload: false,
 });
 
+// Y2K Archive: one variable grotesk stretched wide for headlines and narrow for
+// labels; a segmented digital face only for the camera date stamp.
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-archivo",
+  display: "swap",
+  preload: false,
+});
+
+const vt323 = VT323({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-stamp",
+  display: "swap",
+  preload: false,
+});
+
 const clash = localFont({
   src: [
     { path: "../public/fonts/ClashDisplay-500.woff2", weight: "500" },
@@ -68,7 +86,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en-IN"
-      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable}`}
+      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable}`}
     >
       <body>{children}</body>
     </html>

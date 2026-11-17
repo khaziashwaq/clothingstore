@@ -1,7 +1,10 @@
 import { z } from "zod";
 
-export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift"] as const;
+export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift", "y2k_archive"] as const;
 export type Theme = (typeof THEMES)[number];
+
+/** Themes built on the immersive editorial homepage (hero cover, archive rail, spotlight, story). */
+export const isEditorial = (theme: Theme) => theme === "vintage_editorial" || theme === "y2k_archive";
 
 export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "archive", "spotlight", "story", "trending", "categories", "newsletter"] as const;
 export type HomepageSection = (typeof HOMEPAGE_SECTIONS)[number];
@@ -37,6 +40,12 @@ export const brandingSchema = z.object({
 });
 
 /** Editorial defaults a store can overwrite in its settings. Generic to any thrift store, never store-specific. */
+/** Y2K Archive's own default words, used until the owner writes theirs. */
+export const Y2K_DEFAULTS = {
+  heroHeading: "Not new. Still iconic.",
+  statement: "Secondhand, first pick.",
+};
+
 export const EDITORIAL_DEFAULTS = {
   heroHeading: "The past looks good on you.",
   statement: "Found, not manufactured.",
