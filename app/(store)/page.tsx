@@ -16,11 +16,19 @@ import { availableCount, catalogueFacets, editorialCollections, getStorefront, m
 import { EDITORIAL_DEFAULTS } from "@/lib/storefront/settings";
 import { savedProductIds } from "@/lib/storefront/wishlist-data";
 
-function Section({ id, title, href, link = "See all", children }: { id: string; title: string; href?: string; link?: string; children: ReactNode }) {
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+/** Pieces published in the last seven days. Shown as "This week's finds" only when there are enough to fill a row. */
+const listedThisWeek = <T extends { publishedAt?: Date | string | null }>(items: T[], now = Date.now()) =>
+  items.filter((item) => item.publishedAt && now - new Date(item.publishedAt).getTime() < WEEK);
+
+function Section({ id, title, note, href, link = "See all", children }: { id: string; title: string; note?: string; href?: string; link?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mx-auto max-w-[1440px] px-4 pt-28 md:px-8">
+    <section aria-labelledby={id} className="mx-auto max-w-[1440px] overflow-x-clip px-4 pt-28 md:px-8">
       <Reveal className="mb-10 flex items-end justify-between gap-4 border-b border-rule pb-4">
-        <h2 id={id} className="display text-[clamp(2.4rem,5vw,4.5rem)] leading-none">{title}</h2>
+        <div>
+          <h2 id={id} className="scroll-drift display text-[clamp(2.4rem,5vw,4.5rem)] leading-none">{title}</h2>
+          {note && <p className="label mt-2 text-ink-soft">{note}</p>}
+        </div>
         {href && <Link href={href} className="nav-link label inline-flex min-h-11 shrink-0 items-center">{link}</Link>}
       </Reveal>
       {children}
@@ -61,16 +69,21 @@ export default async function HomePage() {
               : <Hero key={section} storefront={storefront} cover={arrivals[0]} />;
           case "collections":
             return <EditorialCollections key={section} collections={collections} />;
-          case "new_arrivals":
+          case "new_arrivals": {
+            const fresh = listedThisWeek(arrivals);
+            const thisWeek = fresh.length >= 3;
             return (
-              <Section key={section} id="arrivals-heading" title="Freshly discovered" href="/shop" link="Shop everything">
+              <Section key={section} id="arrivals-heading" title={thisWeek ? "This week's finds" : "Freshly discovered"}
+                note={thisWeek ? `${fresh.length} ${fresh.length === 1 ? "piece" : "pieces"} listed in the last seven days` : undefined}
+                href="/shop" link="Shop everything">
                 {arrivals.length ? (
-                  <ProductGrid products={arrivals} storeId={store.id} savedIds={saved} back="/" />
+                  <ProductGrid products={thisWeek ? fresh : arrivals} storeId={store.id} savedIds={saved} back="/" />
                 ) : (
                   <p className="text-lg text-ink-soft">New pieces are being photographed. Check back soon.</p>
                 )}
               </Section>
             );
+          }
           case "archive":
             return <Archive key={section} items={arrivals.filter((a) => a.available).map((a) => ({ id: a.id, slug: a.slug, title: a.title, brand: a.brand, price: a.price, image: a.image }))} />;
           case "spotlight":

@@ -297,3 +297,38 @@
 @media (prefers-reduced-motion: reduce) {
   .enter-rise > span, .enter-settle { animation: none; }
 }
+
+/* Scroll-driven storytelling. Driven by the browser's scroll timeline (no script,
+   off the main thread where possible). Browsers without support, and anyone who
+   prefers reduced motion, get the finished state. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Section titles slide in from the right as they cross the screen. */
+    .scroll-drift {
+      animation: scroll-drift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    /* The story band takes on its colour as it arrives. */
+    .scroll-tint {
+      animation: scroll-tint linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    /* A photograph opens out from a narrow crop to the full frame. */
+    .scroll-unveil {
+      animation: scroll-unveil linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+    .scroll-unveil-photo {
+      animation: scroll-unveil-photo linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+@keyframes scroll-drift { from { translate: 8vw 0; } to { translate: 0 0; } }
+@keyframes scroll-tint { from { background-color: var(--paper); color: var(--ink); } }
+@keyframes scroll-unveil { from { clip-path: inset(22% 18% 22% 18%); } to { clip-path: inset(0); } }
+@keyframes scroll-unveil-photo { from { scale: 1.25; } to { scale: 1; } }

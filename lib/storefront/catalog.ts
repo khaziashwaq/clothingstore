@@ -16,6 +16,7 @@ export type ProductCard = {
   hoverImage?: string | null;
   sizes: string[];
   available: boolean;
+  publishedAt?: Date | string | null;
 };
 
 export type ProductDetail = ProductCard & {
@@ -40,7 +41,8 @@ const CARD_COLUMNS = `
   (select i.path from product_images i where i.product_id = p.id order by i.position limit 1) as image,
   (select i.path from product_images i where i.product_id = p.id order by i.position offset 1 limit 1) as "hoverImage",
   (select coalesce(array_agg(v.size order by v.position, v.size), '{}') from product_variants v where v.product_id = p.id) as sizes,
-  exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0) as available`;
+  exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0) as available,
+  p.published_at as "publishedAt"`;
 
 const ORDER_BY: Record<Sort, string> = {
   newest: "p.published_at desc nulls last, p.created_at desc",
