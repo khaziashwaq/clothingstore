@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Newsreader, VT323 } from "next/font/google";
+import { Anton, Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Geist, Newsreader, VT323 } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -57,6 +57,22 @@ const vt323 = VT323({
   preload: false,
 });
 
+// Indie Sleaze: a tall poster face for display, a plain contemporary grotesk for everything else.
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-anton",
+  display: "swap",
+  preload: false,
+});
+
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+  display: "swap",
+  preload: false,
+});
+
 const clash = localFont({
   src: [
     { path: "../public/fonts/ClashDisplay-500.woff2", weight: "500" },
@@ -86,7 +102,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en-IN"
-      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable}`}
+      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable} ${anton.variable} ${geist.variable}`}
     >
       <body>{children}</body>
     </html>

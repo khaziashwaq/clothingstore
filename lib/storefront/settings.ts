@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift", "y2k_archive"] as const;
+export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift", "y2k_archive", "indie_sleaze"] as const;
 export type Theme = (typeof THEMES)[number];
 
 /** Themes built on the immersive editorial homepage (hero cover, archive rail, spotlight, story). */
-export const isEditorial = (theme: Theme) => theme === "vintage_editorial" || theme === "y2k_archive";
+export const isEditorial = (theme: Theme) => theme === "vintage_editorial" || theme === "y2k_archive" || theme === "indie_sleaze";
 
 export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "archive", "spotlight", "story", "trending", "categories", "newsletter"] as const;
 export type HomepageSection = (typeof HOMEPAGE_SECTIONS)[number];
@@ -44,6 +44,12 @@ export const brandingSchema = z.object({
 export const Y2K_DEFAULTS = {
   heroHeading: "Not new. Still iconic.",
   statement: "Secondhand, first pick.",
+};
+
+/** Indie Sleaze's own default words. */
+export const SLEAZE_DEFAULTS = {
+  heroHeading: "Already broken in.",
+  statement: "Secondhand, hand-picked, photographed as is.",
 };
 
 export const EDITORIAL_DEFAULTS = {

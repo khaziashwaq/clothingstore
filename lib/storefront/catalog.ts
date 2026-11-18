@@ -271,3 +271,18 @@ export async function spotlightPiece(candidates: ProductCard[]): Promise<Product
   }
   return null;
 }
+
+export type DiaryEntry = Pick<ProductCard, "id" | "slug" | "title" | "brand" | "condition" | "image" | "publishedAt"> & { description: string; defects: string };
+
+/** The latest listings with the seller's own notes, newest first: the store's log of what it found. */
+export async function diaryEntries(limit = 4): Promise<DiaryEntry[]> {
+  return storeQuery((sql, { storeId }) =>
+    sql<DiaryEntry>(
+      `select p.id, p.slug, p.title, p.brand, p.condition, p.published_at as "publishedAt", p.description, p.defects,
+              (select i.path from product_images i where i.product_id = p.id order by i.position limit 1) as image
+       from products p where p.store_id = $1 and p.status = 'published' and p.published_at is not null
+       order by p.published_at desc limit $2`,
+      [storeId, limit],
+    ),
+  );
+}

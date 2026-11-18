@@ -9,7 +9,7 @@ import { Price } from "./Price";
 import { QuickView } from "./QuickView";
 import { WishlistHeart } from "./WishlistHeart";
 
-type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string; look?: "y2k" | "default"; index?: number };
+type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string; look?: "y2k" | "sleaze" | "default"; index?: number };
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 /** True when the piece was listed in the last seven days. */
@@ -32,7 +32,7 @@ export function cameraDate(publishedAt: Card["publishedAt"]) {
  * in on hover, and condition is always visible, because second-hand it decides the sale.
  */
 export function ProductCard(props: CardProps) {
-  return props.look === "y2k" ? <Y2KCard {...props} /> : <EditorialCard {...props} />;
+  return props.look === "y2k" ? <Y2KCard {...props} /> : props.look === "sleaze" ? <SleazeCard {...props} /> : <EditorialCard {...props} />;
 }
 
 function EditorialCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]" }: CardProps) {
@@ -150,6 +150,62 @@ function Y2KCard({ product, storeId, saved, back, priority = false, feature = fa
 }
 
 /**
+ * Indie Sleaze: the photograph, then the facts a thrift buyer checks, in order.
+ * Nothing sits on the photo except Sold or a reduction; one-of-one and stock are
+ * stated in words under it, in cherry when there is only one.
+ */
+function SleazeCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]" }: CardProps) {
+  const off = discountPercent(product.price, product.originalPrice);
+  const units = product.units ?? 0;
+  const stock = !product.available ? "Sold" : units === 1 ? "One of one" : `${units} left`;
+  return (
+    <article className="group relative flex flex-col gap-3">
+      <ViewTransition name={`piece-${product.id}`}>
+      <div className={`relative overflow-hidden bg-paper-raised ${aspect}`}>
+        {product.image && (
+          <Image src={imageUrl(product.image)} alt="" fill priority={priority}
+            sizes={feature ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
+            className={`object-cover transition duration-700 ease-out group-hover:scale-[1.035] motion-reduce:transition-none ${product.hoverImage ? "group-hover:opacity-0" : ""} ${product.available ? "" : "grayscale"}`} />
+        )}
+        {product.hoverImage && (
+          <Image src={imageUrl(product.hoverImage)} alt="" fill sizes={feature ? "50vw" : "25vw"}
+            className="object-cover opacity-0 transition duration-500 group-hover:scale-[1.035] group-hover:opacity-100 motion-reduce:transition-none" />
+        )}
+        {(!product.available || off !== null) && (
+          <span className={`absolute top-0 left-0 z-10 px-2.5 py-1.5 text-xs font-semibold ${product.available ? "bg-[var(--cherry)] text-paper" : "bg-ink text-paper"}`}>
+            {product.available ? `${off}% off` : "Sold"}
+          </span>
+        )}
+        <WishlistHeart productId={product.id} saved={saved} back={back} title={product.title} />
+        {product.available && (
+          <div className="absolute bottom-2 left-2 z-10 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+            <QuickView slug={product.slug} title={product.title} storeId={storeId} />
+          </div>
+        )}
+      </div>
+      </ViewTransition>
+      <div className="flex flex-col gap-1 border-t border-ink pt-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className={feature ? "display text-2xl leading-none md:text-3xl" : "font-medium leading-snug"}>
+            <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 after:z-0">{product.title}</Link>
+          </h3>
+          <p className="shrink-0 font-semibold tabular-nums">
+            {off !== null && product.originalPrice !== null && <s className="mr-1.5 font-normal text-ink-soft"><span className="sr-only">Was </span>{formatPaise(product.originalPrice)}</s>}
+            {off !== null && <span className="sr-only">now </span>}{formatPaise(product.price)}
+          </p>
+        </div>
+        {product.brand && <p className="caption-italic text-ink-soft">{product.brand}</p>}
+        <p className="label flex flex-wrap gap-x-3 text-ink-soft">
+          {product.sizes.length > 0 && <span>{product.sizes.length === 1 ? sizeLabel(product.sizes[0]) : `${product.sizes.length} sizes`}</span>}
+          <span>{CONDITION_LABELS[product.condition]}</span>
+          <span className={product.available && units === 1 ? "font-semibold text-[var(--cherry)]" : ""}>{stock}</span>
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/**
  * Where each piece sits in the editorial grid. Six placements repeat: widths,
  * proportions and drops all differ, so a page of pieces reads like a lookbook
  * spread, while the order still follows reading order. Phones get a staggered
@@ -167,9 +223,11 @@ const PLACEMENTS = [
 export async function ProductGrid({ products, storeId, savedIds = [], back = "/", priorityCount = 0, editorial = true }: {
   products: Card[]; storeId: string; savedIds?: string[]; back?: string; priorityCount?: number; editorial?: boolean;
 }) {
-  const look = (await getStorefront())?.settings.theme === "y2k_archive" ? "y2k" : "default";
+  const theme = (await getStorefront())?.settings.theme;
+  const look = theme === "y2k_archive" ? "y2k" : theme === "indie_sleaze" ? "sleaze" : "default";
   const saved = new Set(savedIds);
-  const asymmetric = editorial && products.length > 3;
+  // Indie Sleaze keeps an even grid: the photographs carry the page, not the layout.
+  const asymmetric = editorial && look !== "sleaze" && products.length > 3;
   return (
     <ul className={asymmetric ? `grid grid-cols-2 items-start gap-x-4 ${look === "y2k" ? "gap-y-16" : "gap-y-14"} lg:grid-cols-12 lg:gap-x-6` : "grid grid-cols-2 items-start gap-x-4 gap-y-12 lg:grid-cols-4"}>
       {products.map((product, index) => {

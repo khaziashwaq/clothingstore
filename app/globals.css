@@ -487,3 +487,63 @@
   border-bottom-color: var(--ink);
   box-shadow: 0 1px 0 #fff inset, 0 6px 16px -14px rgb(20 20 23 / 0.6);
 }
+
+/*
+ * Indie Sleaze: a 2008 fashion blog with a real shop's manners. Vintage cream
+ * paper, washed-black ink, concrete and silver for the quiet parts, cherry red
+ * for the few things that need to be seen (one-of-one, reductions, sold). A tall
+ * poster face for headlines, a plain grotesk for reading, a didone italic for
+ * captions. Photographs lead; nothing glows, tilts or follows the pointer.
+ */
+[data-theme="indie_sleaze"] {
+  --paper: #e9e5dd;
+  --paper-raised: #f2efe9;
+  --ink: #171717;
+  --ink-soft: #5b5750;
+  --rule: #c4beb4;
+  --concrete: #89847d;
+  --silver: #a6a6a6;
+  --cherry: #b52d3b;
+  --accent: #171717;
+  --accent-ink: #e9e5dd;
+  --highlight: #b52d3b;
+  --sold: #171717;
+  --display: var(--font-anton), Impact, "Arial Narrow Bold", sans-serif;
+  --body: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --label: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --display-weight: 400;
+  --display-tracking: 0;
+  --card-radius: 0px;
+  --control-radius: 0px;
+  --body-leading: 1.55;
+}
+[data-theme="indie_sleaze"] .display { text-transform: uppercase; letter-spacing: 0.005em; }
+[data-theme="indie_sleaze"] .label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+/* The italic caption voice: brand names, photo captions, diary notes. */
+.caption-italic { font-family: var(--font-bodoni), Didot, Georgia, serif; font-style: italic; }
+[data-theme="indie_sleaze"] .site-header { background: var(--paper); border-bottom-color: var(--ink); }
+[data-theme="indie_sleaze"] .nav-link[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+[data-theme="indie_sleaze"] :is(button, a).bg-ink:hover { background: var(--cherry); }
+
+/* A strip of tape with a word on it: cherry by default. */
+.tape {
+  display: inline-block;
+  background: var(--cherry, #b52d3b);
+  color: #f4efe6;
+  font-family: var(--body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 0.35rem 0.5rem;
+}
+
+/* The bag count pops when something is added. */
+@media (prefers-reduced-motion: no-preference) {
+  .bag-pop { animation: bag-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+}
+@keyframes bag-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }

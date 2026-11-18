@@ -48,6 +48,7 @@ export default async function ProductPage({ params }: PageProps) {
   const oneOfOne = product.variants.length === 1 && product.totalUnits === 1;
   const policies = storefront.settings.policies;
   const y2k = storefront.settings.theme === "y2k_archive";
+  const sleaze = storefront.settings.theme === "indie_sleaze";
   const off = discountPercent(product.price, product.originalPrice);
 
   return (
@@ -63,10 +64,10 @@ export default async function ProductPage({ params }: PageProps) {
           <span>{product.brand ?? storefront.store.name}</span>
           <span>{product.available ? (oneOfOne ? "One of one" : "Available") : "Sold"}</span>
         </div>
-        <h1 className={`display mt-2 leading-[0.85] [text-wrap:balance] ${y2k ? "text-[clamp(2.2rem,5.6vw,5.75rem)] lg:max-w-[18ch]" : "text-[clamp(2.8rem,8.5vw,9rem)] lg:max-w-[14ch]"}`}>{product.title}</h1>
+        <h1 className={`display mt-2 leading-[0.85] [text-wrap:balance] ${y2k ? "text-[clamp(2.2rem,5.6vw,5.75rem)] lg:max-w-[18ch]" : sleaze ? "text-[clamp(2.6rem,6.5vw,6.75rem)] lg:max-w-[20ch]" : "text-[clamp(2.8rem,8.5vw,9rem)] lg:max-w-[14ch]"}`}>{product.title}</h1>
       </header>
 
-      <div className="mt-6 grid gap-x-6 gap-y-10 lg:mt-[-2.5rem] lg:grid-cols-12">
+      <div className={`mt-6 grid gap-x-6 gap-y-10 lg:grid-cols-12 ${sleaze ? "lg:mt-8" : "lg:mt-[-2.5rem]"}`}>
         <ProductGallery productId={product.id} images={product.images} stamp={y2k ? cameraDate(product.publishedAt) : null} />
 
         {/* Buying. */}
@@ -85,7 +86,7 @@ export default async function ProductPage({ params }: PageProps) {
           {product.variants.length === 1 && <p className="flex justify-between gap-4 border-y border-rule py-3"><span className="label text-ink-soft">Size</span><span>{product.variants[0].size}</span></p>}
           <AddToBag storeId={storefront.store.id} variants={product.variants} />
           <WishlistHeart productId={product.id} saved={saved} back={back} title={product.title} variant="inline" />
-          {product.description && <p className="prose-body first-letter:float-left first-letter:pr-2 first-letter:font-[family-name:var(--display)] first-letter:text-6xl first-letter:leading-[0.8]">{product.description}</p>}
+          {product.description && <p className={sleaze ? "prose-body" : "prose-body first-letter:float-left first-letter:pr-2 first-letter:font-[family-name:var(--display)] first-letter:text-6xl first-letter:leading-[0.8]"}>{product.description}</p>}
           <details className="group border-y border-rule py-1">
             <summary className="label flex min-h-11 cursor-pointer list-none items-center justify-between">Shipping and returns<span aria-hidden className="transition-transform group-open:rotate-45">+</span></summary>
             <div className="flex flex-col gap-2 pb-3">

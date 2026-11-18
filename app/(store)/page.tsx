@@ -4,6 +4,10 @@ import { PlatformHome } from "@/components/platform/PlatformHome";
 import { EditorialCollections } from "@/components/store/EditorialCollections";
 import { EditorialHero } from "@/components/store/EditorialHero";
 import { Y2KHero } from "@/components/store/Y2KHero";
+import { SleazeHero } from "@/components/store/SleazeHero";
+import { AestheticCards } from "@/components/store/AestheticCards";
+import { ThriftDiaries } from "@/components/store/ThriftDiaries";
+import { SocialStrip } from "@/components/store/SocialStrip";
 import { Hero } from "@/components/store/Hero";
 import { NewsletterForm } from "@/components/store/NewsletterForm";
 import { ProductGrid } from "@/components/store/ProductCard";
@@ -13,8 +17,8 @@ import { ContactSheet } from "@/components/store/ContactSheet";
 import { Spotlight } from "@/components/store/Spotlight";
 import { StatementBand } from "@/components/store/StatementBand";
 import { Story } from "@/components/store/Story";
-import { availableCount, catalogueFacets, editorialCollections, getStorefront, mostSaved, newArrivals, spotlightPiece } from "@/lib/storefront/catalog";
-import { EDITORIAL_DEFAULTS, Y2K_DEFAULTS, isEditorial } from "@/lib/storefront/settings";
+import { availableCount, catalogueFacets, diaryEntries, editorialCollections, getStorefront, mostSaved, newArrivals, spotlightPiece } from "@/lib/storefront/catalog";
+import { EDITORIAL_DEFAULTS, SLEAZE_DEFAULTS, Y2K_DEFAULTS, isEditorial } from "@/lib/storefront/settings";
 import { savedProductIds } from "@/lib/storefront/wishlist-data";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -44,6 +48,8 @@ export default async function HomePage() {
   const sections = settings.homepage.sections;
   const editorial = isEditorial(settings.theme);
   const y2k = settings.theme === "y2k_archive";
+  // Indie Sleaze: no 3D rail, the story becomes The Thrift Diaries, Instagram sits above the newsletter.
+  const sleaze = settings.theme === "indie_sleaze";
 
   const [arrivals, popular, facets, collections, saved, available] = await Promise.all([
     newArrivals(12),
@@ -53,6 +59,7 @@ export default async function HomePage() {
     savedProductIds(),
     editorial ? availableCount() : 0,
   ]);
+  const diaries = sleaze && sections.includes("story") ? await diaryEntries(4) : [];
   // Skip the cover pieces so the spotlight shows something the hero hasn't.
   const spotlight = sections.includes("spotlight") ? await spotlightPiece([...arrivals.slice(2), ...arrivals.slice(0, 2)]) : null;
 
@@ -61,6 +68,12 @@ export default async function HomePage() {
       {sections.map((section) => {
         switch (section) {
           case "hero":
+            if (sleaze) return (
+              <div key={section}>
+                <SleazeHero storefront={storefront} covers={arrivals} available={available} />
+                <StatementBand text={SLEAZE_DEFAULTS.statement} tone="sleaze" />
+              </div>
+            );
             return editorial
               ? (
                 <div key={section}>
@@ -72,6 +85,7 @@ export default async function HomePage() {
               )
               : <Hero key={section} storefront={storefront} cover={arrivals[0]} />;
           case "collections":
+            if (sleaze) return <AestheticCards key={section} collections={collections} />;
             return <EditorialCollections key={section} collections={collections} />;
           case "new_arrivals": {
             const fresh = listedThisWeek(arrivals);
@@ -81,7 +95,7 @@ export default async function HomePage() {
                 note={thisWeek ? `${fresh.length} ${fresh.length === 1 ? "piece" : "pieces"} listed in the last seven days` : undefined}
                 href="/shop" link="Shop everything">
                 {arrivals.length ? (
-                  <ProductGrid products={thisWeek ? fresh : arrivals} storeId={store.id} savedIds={saved} back="/" />
+                  <ProductGrid products={(thisWeek ? fresh : arrivals).slice(0, sleaze ? 8 : undefined)} storeId={store.id} savedIds={saved} back="/" />
                 ) : (
                   <p className="text-lg text-ink-soft">New pieces are being photographed. Check back soon.</p>
                 )}
@@ -89,12 +103,16 @@ export default async function HomePage() {
             );
           }
           case "archive":
+            if (sleaze) return null;
             return <Archive key={section} items={arrivals.filter((a) => a.available).map((a) => ({ id: a.id, slug: a.slug, title: a.title, brand: a.brand, price: a.price, image: a.image }))} />;
           case "spotlight":
             return spotlight ? <Spotlight key={section} piece={spotlight} /> : null;
           case "story":
+            if (sleaze) return <ThriftDiaries key={section} storefront={storefront} entries={diaries} />;
             return <Story key={section} storefront={storefront} image={arrivals[2]?.image ?? arrivals[0]?.image ?? null} />;
           case "categories":
+            // Shop by aesthetic already lists the categories when there are no collections.
+            if (sleaze && collections.length) return null;
             return facets?.categories.length ? (
               <Section key={section} id="categories-heading" title="Browse by category" href="/categories" link="All categories">
                 <ul className="flex flex-wrap gap-x-10 gap-y-4">
@@ -111,11 +129,14 @@ export default async function HomePage() {
             return popular.length >= 4 ? <ContactSheet key={section} pieces={popular} /> : null;
           case "newsletter":
             return (
-              <section key={section} aria-label="Newsletter" className="mx-auto max-w-[1440px] px-4 pt-32 md:px-8">
+              <div key={section}>
+              {sleaze && settings.contact.instagram && <SocialStrip instagram={settings.contact.instagram} pieces={arrivals.slice(3)} />}
+              <section aria-label="Newsletter" className="mx-auto max-w-[1440px] px-4 pt-32 md:px-8">
                 <Reveal className="grid grid-cols-12 gap-4 border-t border-ink pt-12">
                   <div className="col-span-12 md:col-span-8 md:col-start-3"><NewsletterForm /></div>
                 </Reveal>
               </section>
+              </div>
             );
           default:
             return null;

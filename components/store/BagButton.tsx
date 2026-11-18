@@ -13,7 +13,7 @@ export function BagButton({ storeId, stacked = false }: { storeId: string; stack
       className={`relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 px-2 ${stacked ? "flex-col gap-0.5 text-xs" : ""}`}>
       <span className="relative">
         <BagIcon />
-        {count > 0 && <span aria-hidden className="absolute -top-1.5 -right-2 flex min-w-4 items-center justify-center rounded-full bg-highlight px-1 text-[0.65rem] font-bold text-paper tabular-nums">{count}</span>}
+        {count > 0 && <span key={count} aria-hidden className="bag-pop absolute -top-1.5 -right-2 flex min-w-4 items-center justify-center rounded-full bg-highlight px-1 text-[0.65rem] font-bold text-paper tabular-nums">{count}</span>}
       </span>
       <span className={stacked ? "" : "max-md:sr-only"}>Bag</span>
     </button>
