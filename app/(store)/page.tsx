@@ -51,15 +51,15 @@ export default async function HomePage() {
   // Indie Sleaze: no 3D rail, the story becomes The Thrift Diaries, Instagram sits above the newsletter.
   const sleaze = settings.theme === "indie_sleaze";
 
-  const [arrivals, popular, facets, collections, saved, available] = await Promise.all([
+  const [arrivals, popular, facets, collections, saved, available, diaries] = await Promise.all([
     newArrivals(12),
     sections.includes("trending") ? mostSaved(10) : [],
     sections.includes("categories") ? catalogueFacets() : null,
     sections.includes("collections") ? editorialCollections(5) : [],
     savedProductIds(),
     editorial ? availableCount() : 0,
+    sleaze && sections.includes("story") ? diaryEntries(4) : [],
   ]);
-  const diaries = sleaze && sections.includes("story") ? await diaryEntries(4) : [];
   // Skip the cover pieces so the spotlight shows something the hero hasn't.
   const spotlight = sections.includes("spotlight") ? await spotlightPiece([...arrivals.slice(2), ...arrivals.slice(0, 2)]) : null;
 

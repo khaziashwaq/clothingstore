@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { transaction } from "@/lib/server/db";
 import { encryptSecret } from "@/lib/server/secrets";
+import { forgetStorefronts } from "@/lib/storefront/catalog";
 import { HOMEPAGE_SECTIONS, THEMES } from "@/lib/storefront/settings";
 import { adminQuery, requireOwner } from "./access";
 
@@ -14,6 +15,7 @@ const hex = optional(z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colours look like #1
 const brandingPath = (storeId: string) => optional(z.string().refine((p) => p.startsWith(`stores/${storeId}/branding/`), "Upload the image again."));
 
 const done = (message = "Saved.") => {
+  forgetStorefronts();
   revalidatePath("/", "layout");
   return { ok: true, message };
 };

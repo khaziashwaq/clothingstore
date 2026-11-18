@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { currentStore, storeQuery, type Store } from "@/lib/server/request";
+import { memo } from "@/lib/server/memo";
+import { currentStore, forgetStores, storeQuery, type Store } from "@/lib/server/request";
 import { PAGE_SIZE, type Condition, type Filters, type Sort } from "./filters";
 import { parseSettings, type StoreSettings } from "./settings";
 
@@ -55,18 +56,29 @@ const ORDER_BY: Record<Sort, string> = {
 };
 
 /** The current store and its settings, or null on the platform domain. */
+// Settings are read by every page; an owner's save clears this (see forgetStorefronts).
+const settingsByStore = memo<StoreSettings | null>(30_000);
+
 export const getStorefront = cache(async (): Promise<Storefront | null> => {
   const store = await currentStore();
   if (!store) return null;
-  const rows = await storeQuery((sql) =>
-    sql<Parameters<typeof parseSettings>[0]>(
-      "select theme, branding, contact, policies, shipping, homepage, cod_enabled from store_settings where store_id = $1",
-      [store.id],
-    ),
-  );
-  if (!rows[0]) return null;
-  return { store, settings: parseSettings(rows[0]) };
+  const settings = await settingsByStore.get(store.id, async () => {
+    const rows = await storeQuery((sql) =>
+      sql<Parameters<typeof parseSettings>[0]>(
+        "select theme, branding, contact, policies, shipping, homepage, cod_enabled from store_settings where store_id = $1",
+        [store.id],
+      ),
+    );
+    return rows[0] ? parseSettings(rows[0]) : null;
+  }, (value) => value !== null);
+  return settings ? { store, settings } : null;
 });
+
+/** Forgets cached stores and settings so the next page reads them fresh. */
+export function forgetStorefronts() {
+  settingsByStore.clear();
+  forgetStores();
+}
 
 export async function listProducts(filters: Filters) {
   return storeQuery(async (sql, { storeId }) => {
@@ -140,38 +152,37 @@ export async function trending(limit = 8) {
 }
 
 export const getProduct = cache(async (slug: string): Promise<ProductDetail | null> => {
-  return storeQuery(async (sql, { storeId }) => {
-    const rows = await sql<ProductCard & Omit<ProductDetail, keyof ProductCard | "images" | "variants">>(
+  // One query (photos and sizes as json arrays): each round trip to the database counts.
+  const rows = await storeQuery((sql, { storeId }) =>
+    sql<Omit<ProductDetail, "totalUnits">>(
       `select ${CARD_COLUMNS}, p.description, p.defects, p.colour, p.measurements,
-              (select json_build_object('name', c.name, 'slug', c.slug) from categories c where c.id = p.category_id) as category
+              (select json_build_object('name', c.name, 'slug', c.slug) from categories c where c.id = p.category_id) as category,
+              coalesce((select json_agg(json_build_object('path', i.path, 'alt', i.alt) order by i.position)
+                        from product_images i where i.product_id = p.id), '[]') as images,
+              coalesce((select json_agg(json_build_object('id', v.id, 'size', v.size, 'price', coalesce(v.price_override, p.price)::int, 'available', v.stock_available)
+                                 order by v.position, v.size)
+                        from product_variants v where v.product_id = p.id), '[]') as variants
        from products p where p.store_id = $1 and p.slug = $2 and p.status = 'published'`,
       [storeId, slug],
-    );
-    const product = rows[0];
-    if (!product) return null;
-    const [images, variants] = await Promise.all([
-      sql<{ path: string; alt: string }>("select path, alt from product_images where product_id = $1 order by position", [product.id]),
-      sql<{ id: string; size: string; price: number; available: number }>(
-        `select id, size, coalesce(price_override, $2)::int as price, stock_available as available
-         from product_variants where product_id = $1 order by position, size`,
-        [product.id, product.price],
-      ),
-    ]);
-    const totalUnits = variants.reduce((sum, v) => sum + v.available, 0);
-    return { ...product, images, variants, totalUnits };
-  });
+    ),
+  );
+  const product = rows[0];
+  if (!product) return null;
+  return { ...product, totalUnits: product.variants.reduce((sum, v) => sum + v.available, 0) };
 });
 
-export async function relatedProducts(product: ProductDetail, limit = 4) {
+/** Pieces like the one at `slug`: same category first, then same brand, newest first. Looked up by slug so it can run alongside getProduct. */
+export async function relatedProducts(slug: string, limit = 4) {
   return storeQuery(async (sql, { storeId }) =>
     sql<ProductCard>(
-      `select ${CARD_COLUMNS} from products p
-       where p.store_id = $1 and p.status = 'published' and p.id <> $2
+      `with this as (select id, category_id, brand from products where store_id = $1 and slug = $2)
+       select ${CARD_COLUMNS} from products p, this
+       where p.store_id = $1 and p.status = 'published' and p.id <> this.id
          and exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0)
-       order by (p.category_id is not distinct from (select category_id from products where id = $2)) desc,
-                (p.brand is not distinct from $3) desc, p.published_at desc
-       limit $4`,
-      [storeId, product.id, product.brand, limit],
+       order by (p.category_id is not distinct from this.category_id) desc,
+                (p.brand is not distinct from this.brand) desc, p.published_at desc
+       limit $3`,
+      [storeId, slug, limit],
     ),
   );
 }

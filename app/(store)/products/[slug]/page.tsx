@@ -12,7 +12,7 @@ import { Reveal } from "@/components/store/Reveal";
 import { WishlistHeart } from "@/components/store/WishlistHeart";
 import { getProduct, getStorefront, imageUrl, relatedProducts } from "@/lib/storefront/catalog";
 import { CONDITION_LABELS } from "@/lib/storefront/filters";
-import { isSaved, savedProductIds } from "@/lib/storefront/wishlist-data";
+import { savedProductIds } from "@/lib/storefront/wishlist-data";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
@@ -39,10 +39,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function ProductPage({ params }: PageProps) {
-  const storefront = await getStorefront();
-  const product = storefront ? await getProduct((await params).slug) : null;
-  if (!storefront || !product) notFound();
-  const [related, saved, savedIds] = await Promise.all([relatedProducts(product, 4), isSaved(product.id), savedProductIds()]);
+  const { slug } = await params;
+  // Everything the page needs, fetched at once rather than one after another.
+  const storefront = await getStorefront(); // cached between requests: no wait
+  if (!storefront) notFound();
+  const [product, related, savedIds] = await Promise.all([getProduct(slug), relatedProducts(slug, 4), savedProductIds()]);
+  if (!product) notFound();
+  const saved = savedIds.includes(product.id);
   const measurements = Object.entries(product.measurements);
   const back = `/products/${product.slug}`;
   const oneOfOne = product.variants.length === 1 && product.totalUnits === 1;

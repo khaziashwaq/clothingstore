@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth/server";
 import { matchHost } from "@/lib/tenant/host";
 import { withContext, type RequestContext, type Sql } from "./context";
 import { serverEnv } from "./env";
+import { memo } from "./memo";
 
 export type Store = { id: string; slug: string; name: string; status: "draft" | "active" | "suspended" };
 
@@ -12,6 +13,9 @@ export const currentUserId = cache(async (): Promise<string | null> => {
   const { data } = await auth.getSession();
   return data?.user?.id ?? null;
 });
+
+// Active stores by host. Drafts are visible only to their staff, so they are never shared.
+const storesByHost = memo<Store | null>(60_000);
 
 /**
  * The store this request is for, from its host, or null on the platform domain or
@@ -29,11 +33,14 @@ export const currentStore = cache(async (): Promise<Store | null> => {
   else if (env.devStoreSlug) [where, value] = ["slug = $1", env.devStoreSlug];
   else return null;
 
-  const rows = await withContext({ storeId: null, userId }, (sql) =>
+  const lookup = async () => (await withContext({ storeId: null, userId }, (sql) =>
     sql<Store>(`select id, slug, name, status from stores where ${where} and status <> 'suspended'`, [value]),
-  );
-  return rows[0] ?? null;
+  ))[0] ?? null;
+  return storesByHost.get(`${where}:${value}`, lookup, (store) => store?.status === "active");
 });
+
+/** Forgets cached stores, e.g. after a store's name changes. */
+export const forgetStores = () => storesByHost.clear();
 
 /** Runs queries for the current store and user under row-level security. */
 export async function storeQuery<T>(work: (sql: Sql, context: RequestContext & { store: Store }) => Promise<T>) {

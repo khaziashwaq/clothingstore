@@ -16,17 +16,26 @@ export function QuickView({ slug, title, storeId }: { slug: string; title: strin
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [failed, setFailed] = useState(false);
 
-  async function open() {
+  const request = useRef<Promise<void> | null>(null);
+
+  // Starts as soon as the pointer or keyboard reaches the button, so the details
+  // are usually here by the time it's clicked. Runs once per card.
+  function load() {
+    request.current ??= quickView(slug)
+      .catch(() => null)
+      .then((result) => { if (result) setProduct(result); else { setFailed(true); request.current = null; } });
+    return request.current;
+  }
+
+  function open() {
     ref.current?.showModal();
-    if (product) return;
-    const result = await quickView(slug).catch(() => null);
-    if (result) setProduct(result);
-    else setFailed(true);
+    setFailed(false);
+    void load();
   }
 
   return (
     <>
-      <button type="button" onClick={open} className="label min-h-11 cursor-pointer bg-paper/90 px-3 underline-offset-4 hover:underline">
+      <button type="button" onClick={open} onPointerEnter={load} onFocus={load} className="label min-h-11 cursor-pointer bg-paper/90 px-3 underline-offset-4 hover:underline">
         Quick view<span className="sr-only">: {title}</span>
       </button>
       <dialog ref={ref} aria-label={`Quick view: ${title}`} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}

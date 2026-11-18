@@ -547,3 +547,13 @@
   .bag-pop { animation: bag-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
 }
 @keyframes bag-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Navigation progress: a bar that runs across the top while the next page loads. */
+.page-progress { background: linear-gradient(90deg, transparent, var(--highlight, #171717), transparent) 0 0 / 40% 100% no-repeat; }
+@media (prefers-reduced-motion: no-preference) {
+  .page-progress { animation: page-progress 1s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-progress { background: var(--highlight, #171717); opacity: 0.6; }
+}
+@keyframes page-progress { from { background-position: -40% 0; } to { background-position: 140% 0; } }
