@@ -45,7 +45,7 @@ export async function StoreHeader({ storefront }: { storefront: Storefront }) {
         </div>
         <nav aria-label="Main" className="max-md:hidden"><NavLinks links={links} /></nav>
         <div className="flex items-center justify-self-end gap-1">
-          <Link href="/shop?focus=search" className="inline-flex min-h-11 items-center gap-1.5 px-2"><SearchIcon /><span className="max-lg:sr-only">Search</span></Link>
+          <Link href="/search" className="inline-flex min-h-11 items-center gap-1.5 px-2"><SearchIcon /><span className="max-lg:sr-only">Search</span></Link>
           <Link href="/wishlist" className="inline-flex min-h-11 items-center gap-1.5 px-2 max-md:hidden"><HeartIcon /><span className="max-lg:sr-only">Saved</span></Link>
           <Link href="/account" className="inline-flex min-h-11 items-center gap-1.5 px-2 max-md:hidden"><UserIcon /><span className="max-lg:sr-only">Account</span></Link>
           <BagButton storeId={store.id} />

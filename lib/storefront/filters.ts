@@ -91,3 +91,19 @@ export function activeFilterChips(filters: Filters, categoryName?: string): { la
   if (filters.includeSold) chips.push({ label: "Including sold", href: without({ includeSold: false }) });
   return chips;
 }
+
+/** "Puffers" → "puffer", "dresses" → "dress", "jeans" → "jean"; "dress" and short words stay. */
+const singular = (word: string) =>
+  word.length > 4 && /(s|x|z|ch|sh)es$/.test(word) ? word.slice(0, -2)
+  : word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1)
+  : word;
+
+/**
+ * A shopper's search as a Postgres tsquery: every word must match the start of a
+ * word in the listing ("puff" finds "puffer"), plurals fall back to the singular,
+ * and only letters, marks and digits survive, so no tsquery syntax can get in.
+ */
+export function searchTerms(q: string): string | null {
+  const words = q.toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).slice(0, 8);
+  return words.length ? words.map((w) => `${singular(w)}:*`).join(" & ") : null;
+}

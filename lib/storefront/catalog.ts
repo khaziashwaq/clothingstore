@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { memo } from "@/lib/server/memo";
 import { currentStore, forgetStores, storeQuery, type Store } from "@/lib/server/request";
-import { PAGE_SIZE, type Condition, type Filters, type Sort } from "./filters";
+import { PAGE_SIZE, searchTerms, type Condition, type Filters, type Sort } from "./filters";
 import { parseSettings, type StoreSettings } from "./settings";
 import { groupIssues, type ArchiveIssue } from "./issues";
 export type { ArchiveIssue } from "./issues";
@@ -93,7 +93,9 @@ export async function listProducts(filters: Filters) {
       where.push(clause(`$${values.length}`));
     };
 
-    if (filters.q) add((n) => `p.search @@ websearch_to_tsquery('simple', ${n})`, filters.q);
+    // Title, brand and description (indexed), plus the category name and colour.
+    const terms = searchTerms(filters.q);
+    if (terms) add((n) => `(p.search || to_tsvector('simple', coalesce((select c.name from categories c where c.id = p.category_id), '') || ' ' || coalesce(p.colour, ''))) @@ to_tsquery('simple', ${n})`, terms);
     if (filters.category) {
       add((n) => `p.category_id = (select c.id from categories c where c.store_id = $1 and c.slug = ${n})`, filters.category);
     }
