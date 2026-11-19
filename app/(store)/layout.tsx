@@ -42,8 +42,8 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       <StoreFooter storefront={storefront} />
       <BagDrawer storeId={storefront.store.id} />
       <BottomNav storeId={storefront.store.id} />
-      {/* Indie Sleaze keeps the plain pointer. */}
-      {theme !== "indie_sleaze" && <Cursor />}
+      {/* Indie Sleaze and Underground Archive keep the plain pointer. */}
+      {theme !== "indie_sleaze" && theme !== "underground_archive" && <Cursor />}
     </div>
   );
 }

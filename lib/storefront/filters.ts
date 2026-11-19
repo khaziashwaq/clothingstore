@@ -73,3 +73,21 @@ export function filtersToSearch(filters: Partial<Filters>): string {
   const search = params.toString();
   return search ? `?${search}` : "";
 }
+
+/**
+ * One removable chip per active filter: its label and the shop URL with only that
+ * filter taken off (back to page 1). Sort is not a filter and stays.
+ */
+export function activeFilterChips(filters: Filters, categoryName?: string): { label: string; href: string }[] {
+  const without = (change: Partial<Filters>) => `/shop${filtersToSearch({ ...filters, ...change, page: 1 })}`;
+  const chips: { label: string; href: string }[] = [];
+  if (filters.q) chips.push({ label: `“${filters.q}”`, href: without({ q: "" }) });
+  if (filters.category) chips.push({ label: categoryName ?? filters.category, href: without({ category: null }) });
+  for (const b of filters.brands) chips.push({ label: b, href: without({ brands: filters.brands.filter((x) => x !== b) }) });
+  for (const s of filters.sizes) chips.push({ label: /^(\d+|[A-Z]{1,4})$/i.test(s) ? `Size ${s}` : s, href: without({ sizes: filters.sizes.filter((x) => x !== s) }) });
+  for (const c of filters.conditions) chips.push({ label: CONDITION_LABELS[c], href: without({ conditions: filters.conditions.filter((x) => x !== c) }) });
+  if (filters.minPrice != null) chips.push({ label: `From ₹${filters.minPrice}`, href: without({ minPrice: null }) });
+  if (filters.maxPrice != null) chips.push({ label: `Up to ₹${filters.maxPrice}`, href: without({ maxPrice: null }) });
+  if (filters.includeSold) chips.push({ label: "Including sold", href: without({ includeSold: false }) });
+  return chips;
+}

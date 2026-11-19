@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireStaff } from "@/lib/admin/access";
+import { getStorefront } from "@/lib/storefront/catalog";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s | Admin" }, robots: { index: false } };
 
@@ -17,9 +18,11 @@ const NAV = [
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const staff = await requireStaff();
+  // The admin takes on the store's look only where a theme has an admin variant.
+  const theme = (await getStorefront())?.settings.theme;
   return (
-    <div data-admin className="min-h-svh md:grid md:grid-cols-[220px_1fr]">
-      <aside className="border-b border-rule bg-paper-raised md:sticky md:top-0 md:h-svh md:border-r md:border-b-0">
+    <div data-admin data-admin-theme={theme === "underground_archive" ? theme : undefined} className="min-h-svh md:grid md:grid-cols-[220px_1fr]">
+      <aside className="admin-side border-b border-rule bg-paper-raised md:sticky md:top-0 md:h-svh md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4">
           <p className="display text-2xl leading-none">{staff.store.name}</p>
           <Link href="/" className="text-sm text-ink-soft underline underline-offset-4">View store</Link>

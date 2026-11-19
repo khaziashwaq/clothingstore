@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Instrument_Sans, Instrument_Serif, Newsreader, Shrikhand, VT323 } from "next/font/google";
+import { Anton, Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, IBM_Plex_Mono, Instrument_Sans, Instrument_Serif, Inter, Newsreader, Permanent_Marker, Shrikhand, VT323 } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -26,7 +26,7 @@ const bodoni = Bodoni_Moda({
 
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["500", "600", "700"],
   variable: "--font-condensed",
   display: "swap",
   preload: false,
@@ -83,6 +83,13 @@ const instrumentSerif = Instrument_Serif({
   preload: false,
 });
 
+// Underground Archive: a poster face for headlines, a neutral grotesk for reading,
+// a typewriter mono for catalogue numbers and a marker for the odd handwritten note.
+const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton", display: "swap", preload: false });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap", preload: false });
+const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex-mono", display: "swap", preload: false });
+const marker = Permanent_Marker({ subsets: ["latin"], weight: "400", variable: "--font-marker", display: "swap", preload: false });
+
 const clash = localFont({
   src: [
     { path: "../public/fonts/ClashDisplay-500.woff2", weight: "500" },
@@ -112,7 +119,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en-IN"
-      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable} ${shrikhand.variable} ${instrumentSans.variable} ${instrumentSerif.variable}`}
+      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable} ${shrikhand.variable} ${instrumentSans.variable} ${instrumentSerif.variable} ${anton.variable} ${inter.variable} ${plexMono.variable} ${marker.variable}`}
     >
       <body>{children}</body>
     </html>

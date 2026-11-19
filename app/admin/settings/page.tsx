@@ -45,6 +45,7 @@ export default async function SettingsPage() {
             <option value="playful_thrift">Playful Thrift: pastels, playful type</option>
             <option value="y2k_archive">Y2K Archive: chrome, flash photography, stickers</option>
             <option value="indie_sleaze">Dhobi Ghat: chambray, indigo, marigold and rani pink, photography first</option>
+            <option value="underground_archive">Underground Archive: washed black, dirty white, rust red, skate-zine print</option>
           </select>
         </label>
         <div className="grid grid-cols-2 gap-3">

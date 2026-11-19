@@ -9,7 +9,7 @@ import { Price } from "./Price";
 import { QuickView } from "./QuickView";
 import { WishlistHeart } from "./WishlistHeart";
 
-type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string; look?: "y2k" | "sleaze" | "default"; index?: number };
+type CardProps = { product: Card; storeId: string; saved: boolean; back: string; priority?: boolean; feature?: boolean; aspect?: string; look?: "y2k" | "sleaze" | "archive" | "default"; index?: number };
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 /** True when the piece was listed in the last seven days. */
@@ -32,7 +32,8 @@ export function cameraDate(publishedAt: Card["publishedAt"]) {
  * in on hover, and condition is always visible, because second-hand it decides the sale.
  */
 export function ProductCard(props: CardProps) {
-  return props.look === "y2k" ? <Y2KCard {...props} /> : props.look === "sleaze" ? <SleazeCard {...props} /> : <EditorialCard {...props} />;
+  return props.look === "y2k" ? <Y2KCard {...props} /> : props.look === "sleaze" ? <SleazeCard {...props} />
+    : props.look === "archive" ? <ArchiveCard {...props} /> : <EditorialCard {...props} />;
 }
 
 function EditorialCard({ product, storeId, saved, back, priority = false, feature = false, aspect = "aspect-[3/4]" }: CardProps) {
@@ -205,6 +206,84 @@ function SleazeCard({ product, storeId, saved, back, priority = false, feature =
   );
 }
 
+/** A short catalogue reference derived from the product's id: the same on its card and its page. */
+export const archiveRef = (id: string) => `Ref. ${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+
+/** The labels a piece has earned, most important first; at most two are shown. */
+export function archiveLabels(product: Card, now = Date.now()) {
+  const off = discountPercent(product.price, product.originalPrice);
+  const units = product.units ?? 0;
+  const labels: { text: string; tone: "ink" | "rust" | "paper" | "denim" }[] = [];
+  if (!product.available) labels.push({ text: "Sold", tone: "ink" });
+  else {
+    if (isNew(product.publishedAt, now)) labels.push({ text: "New drop", tone: "rust" });
+    if (off !== null) labels.push({ text: `${off}% off`, tone: "rust" });
+    if (units === 1) labels.push({ text: "One of one", tone: "paper" });
+    else if (units > 1 && units <= 3) labels.push({ text: "Low stock", tone: "denim" });
+  }
+  return labels.slice(0, 2);
+}
+
+const TONES = { ink: "bg-ink text-paper", rust: "bg-[var(--rust)] text-paper", paper: "bg-paper text-ink ring-1 ring-ink", denim: "bg-[var(--denim)] text-paper" } as const;
+
+/**
+ * Underground Archive: the photograph as it was shot, labels only when the data
+ * earns them (new this week, reduced, one of one, low stock, sold), then the
+ * facts a thrift buyer checks, set like an archive index card.
+ */
+function ArchiveCard({ product, storeId, saved, back, priority = false, aspect = "aspect-[3/4]" }: CardProps) {
+  const off = discountPercent(product.price, product.originalPrice);
+  const labels = archiveLabels(product);
+  const size = product.sizes.length === 1 ? sizeLabel(product.sizes[0]) : product.sizes.length ? `${product.sizes.length} sizes` : null;
+  return (
+    <article className="group relative flex flex-col gap-2.5">
+      <ViewTransition name={`piece-${product.id}`}>
+      <div className={`relative overflow-hidden bg-paper-raised ${aspect}`}>
+        {product.image && (
+          <Image src={imageUrl(product.image)} alt="" fill priority={priority} sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+            className={`object-cover transition duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none ${product.hoverImage ? "group-hover:opacity-0" : ""} ${product.available ? "" : "grayscale"}`} />
+        )}
+        {product.hoverImage && (
+          <Image src={imageUrl(product.hoverImage)} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
+            className="object-cover opacity-0 transition duration-500 group-hover:scale-[1.04] group-hover:opacity-100 motion-reduce:transition-none" />
+        )}
+        {labels.length > 0 && (
+          <ul aria-label="Labels" className="absolute top-2.5 left-2.5 z-10 flex flex-col items-start gap-1.5">
+            {labels.map((l) => <li key={l.text} className={`ua-sticker ${TONES[l.tone]}`}>{l.text}</li>)}
+          </ul>
+        )}
+        <WishlistHeart productId={product.id} saved={saved} back={back} title={product.title} />
+        {product.available && (
+          <div className="absolute bottom-2 left-2 z-10 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+            <QuickView slug={product.slug} title={product.title} storeId={storeId} />
+          </div>
+        )}
+      </div>
+      </ViewTransition>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="font-semibold leading-snug [text-wrap:pretty]">
+            <Link href={`/products/${product.slug}`} className="after:absolute after:inset-0 after:z-0 group-hover:underline group-hover:decoration-[var(--rust)] group-hover:decoration-2 group-hover:underline-offset-4">{product.title}</Link>
+          </h3>
+          <p className="shrink-0 font-semibold tabular-nums">
+            {off !== null && product.originalPrice !== null && <s className="mr-1.5 font-normal text-ink-soft"><span className="sr-only">Was </span>{formatPaise(product.originalPrice)}</s>}
+            {off !== null && <span className="sr-only">now </span>}{formatPaise(product.price)}
+          </p>
+        </div>
+        <p className="ua-mono flex flex-wrap gap-x-2.5 gap-y-0.5 text-[0.6875rem] text-ink-soft">
+          {size && <span>{size}</span>}
+          <span>{CONDITION_LABELS[product.condition]}</span>
+          {product.categoryName && <span>{product.categoryName}</span>}
+          {product.brand && <span className="text-ink">{product.brand}</span>}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/** Masonry proportions: they repeat in a fixed order, so the feed looks curated rather than random. */
+const ARCHIVE_ASPECTS = ["aspect-[3/4]", "aspect-[4/5]", "aspect-[2/3]", "aspect-[4/5]", "aspect-square", "aspect-[3/4]", "aspect-[2/3]"] as const;
+
 /**
  * Where each piece sits in the editorial grid. Six placements repeat: widths,
  * proportions and drops all differ, so a page of pieces reads like a lookbook
@@ -224,8 +303,21 @@ export async function ProductGrid({ products, storeId, savedIds = [], back = "/"
   products: Card[]; storeId: string; savedIds?: string[]; back?: string; priorityCount?: number; editorial?: boolean;
 }) {
   const theme = (await getStorefront())?.settings.theme;
-  const look = theme === "y2k_archive" ? "y2k" : theme === "indie_sleaze" ? "sleaze" : "default";
+  const look = theme === "y2k_archive" ? "y2k" : theme === "indie_sleaze" ? "sleaze" : theme === "underground_archive" ? "archive" : "default";
   const saved = new Set(savedIds);
+  if (look === "archive") {
+    // A Pinterest-style feed: columns of mixed proportions, read top to bottom.
+    return (
+      <ul className="ua-masonry columns-2 gap-x-3 md:columns-3 md:gap-x-5 xl:columns-4">
+        {products.map((product, index) => (
+          <li key={product.id} className="mb-9 md:mb-12">
+            <ProductCard product={product} storeId={storeId} saved={saved.has(product.id)} back={back} priority={index < priorityCount}
+              aspect={ARCHIVE_ASPECTS[index % ARCHIVE_ASPECTS.length]} look="archive" index={index} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   // Indie Sleaze keeps an even grid: the photographs carry the page, not the layout.
   const asymmetric = editorial && look !== "sleaze" && products.length > 3;
   return (

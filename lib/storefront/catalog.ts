@@ -3,6 +3,8 @@ import { memo } from "@/lib/server/memo";
 import { currentStore, forgetStores, storeQuery, type Store } from "@/lib/server/request";
 import { PAGE_SIZE, type Condition, type Filters, type Sort } from "./filters";
 import { parseSettings, type StoreSettings } from "./settings";
+import { groupIssues, type ArchiveIssue } from "./issues";
+export type { ArchiveIssue } from "./issues";
 
 export type ProductCard = {
   id: string;
@@ -20,6 +22,7 @@ export type ProductCard = {
   publishedAt?: Date | string | null;
   /** Units for sale across all sizes. */
   units?: number;
+  categoryName?: string | null;
 };
 
 export type ProductDetail = ProductCard & {
@@ -46,7 +49,8 @@ const CARD_COLUMNS = `
   (select coalesce(array_agg(v.size order by v.position, v.size), '{}') from product_variants v where v.product_id = p.id) as sizes,
   exists (select 1 from product_variants v where v.product_id = p.id and v.stock_available > 0) as available,
   p.published_at as "publishedAt",
-  (select coalesce(sum(v.stock_available), 0) from product_variants v where v.product_id = p.id)::int as units`;
+  (select coalesce(sum(v.stock_available), 0) from product_variants v where v.product_id = p.id)::int as units,
+  (select c.name from categories c where c.id = p.category_id) as "categoryName"`;
 
 const ORDER_BY: Record<Sort, string> = {
   newest: "p.published_at desc nulls last, p.created_at desc",
@@ -295,5 +299,44 @@ export async function diaryEntries(limit = 4): Promise<DiaryEntry[]> {
        order by p.published_at desc limit $2`,
       [storeId, limit],
     ),
+  );
+}
+
+
+/**
+ * The store's listings grouped into weekly issues, newest first. Issue numbers
+ * count the weeks that had listings, from the store's first, so they only ever
+ * describe real drops. Sold pieces stay in their issue: that is the archive.
+ */
+export async function archiveIssues(limit = 400): Promise<ArchiveIssue[]> {
+  const rows = await storeQuery((sql, { storeId }) =>
+    sql<ProductCard & { week: string }>(
+      `select ${CARD_COLUMNS}, to_char(date_trunc('week', p.published_at at time zone 'Asia/Kolkata'), 'YYYY-MM-DD') as week
+       from products p where p.store_id = $1 and p.status = 'published' and p.published_at is not null
+       order by p.published_at desc limit $2`,
+      [storeId, limit],
+    ),
+  );
+  return groupIssues(rows);
+}
+
+const latestIssueByStore = memo<{ number: number; week: string; count: number } | null>(60_000);
+
+/** The newest weekly issue's number, week and size, for the announcement bar. Cached for a minute. */
+export async function latestIssue() {
+  const store = await currentStore();
+  if (!store) return null;
+  return latestIssueByStore.get(store.id, () =>
+    storeQuery(async (sql, { storeId }) => {
+      const [row] = await sql<{ number: number; week: string | null; count: number }>(
+        `with weeks as (
+           select date_trunc('week', published_at at time zone 'Asia/Kolkata') as wk, count(*)::int as n
+           from products where store_id = $1 and status = 'published' and published_at is not null group by 1)
+         select (select count(*)::int from weeks) as number, to_char(max(wk), 'YYYY-MM-DD') as week,
+                coalesce((select n from weeks order by wk desc limit 1), 0) as count from weeks`,
+        [storeId],
+      );
+      return row?.week ? { number: row.number, week: row.week, count: row.count } : null;
+    }),
   );
 }

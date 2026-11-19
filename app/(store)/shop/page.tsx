@@ -5,7 +5,7 @@ import { FilterSheet } from "@/components/store/FilterSheet";
 import { ProductGrid } from "@/components/store/ProductCard";
 import { catalogueFacets, getStorefront, listProducts } from "@/lib/storefront/catalog";
 import { savedProductIds } from "@/lib/storefront/wishlist-data";
-import { CONDITION_LABELS, CONDITIONS, filtersToSearch, PAGE_SIZE, parseFilters, type Filters } from "@/lib/storefront/filters";
+import { activeFilterChips, CONDITION_LABELS, CONDITIONS, filtersToSearch, PAGE_SIZE, parseFilters, type Filters } from "@/lib/storefront/filters";
 
 export const metadata: Metadata = { title: "Shop" };
 
@@ -37,14 +37,34 @@ export default async function ShopPage({ searchParams }: PageProps) {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const category = facets.categories.find((c) => c.slug === filters.category);
   const pageLink = (page: number) => `/shop${filtersToSearch({ ...filters, page } satisfies Partial<Filters>)}`;
+  const chips = activeFilterChips(filters, category?.name);
+  const archive = storefront.settings.theme === "underground_archive";
   const active = filters.q || filters.category || filters.brands.length || filters.sizes.length || filters.conditions.length || filters.minPrice != null || filters.maxPrice != null;
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 pt-10 md:px-8">
-      <h1 className="display text-[clamp(3rem,7vw,6.5rem)] leading-[0.9]">{category?.name ?? (filters.q ? `“${filters.q}”` : "Shop")}</h1>
+      {archive && <p className="ua-mono text-ink-soft">{category ? "Collection" : filters.q ? "Search" : "Everything in stock"}</p>}
+      <h1 className={`display text-[clamp(3rem,7vw,6.5rem)] leading-[0.9] ${archive ? "mt-1" : ""}`}>{category?.name ?? (filters.q ? `“${filters.q}”` : "Shop")}</h1>
       <p className="label mt-3 text-ink-soft" role="status">
         {total} {total === 1 ? "piece" : "pieces"}
       </p>
+      {chips.length > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <h2 className="sr-only">Active filters</h2>
+          <ul className="flex flex-wrap gap-2">
+            {chips.map((chip) => (
+              <li key={chip.label + chip.href}>
+                <Link href={chip.href} className="inline-flex min-h-10 items-center gap-2 border border-ink bg-paper-raised px-3 text-sm hover:bg-ink hover:text-paper">
+                  {chip.label}
+                  <span aria-hidden>✕</span>
+                  <span className="sr-only">(remove filter)</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link href={filters.sort !== "newest" ? `/shop?sort=${filters.sort}` : "/shop"} className="inline-flex min-h-10 items-center px-2 text-sm underline underline-offset-4">Clear all</Link>
+        </div>
+      )}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[240px_1fr]">
         <FilterSheet active={[filters.category, ...filters.brands, ...filters.sizes, ...filters.conditions, filters.minPrice, filters.maxPrice].filter((x) => x !== null && x !== "").length}>

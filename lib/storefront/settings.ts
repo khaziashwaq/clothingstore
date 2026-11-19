@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift", "y2k_archive", "indie_sleaze"] as const;
+export const THEMES = ["vintage_editorial", "minimal_streetwear", "playful_thrift", "y2k_archive", "indie_sleaze", "underground_archive"] as const;
 export type Theme = (typeof THEMES)[number];
 
 /** Themes built on the immersive editorial homepage (hero cover, archive rail, spotlight, story). */
-export const isEditorial = (theme: Theme) => theme === "vintage_editorial" || theme === "y2k_archive" || theme === "indie_sleaze";
+export const isEditorial = (theme: Theme) => theme === "vintage_editorial" || theme === "y2k_archive" || theme === "indie_sleaze" || theme === "underground_archive";
 
 export const HOMEPAGE_SECTIONS = ["hero", "collections", "new_arrivals", "archive", "spotlight", "story", "trending", "categories", "newsletter"] as const;
 export type HomepageSection = (typeof HOMEPAGE_SECTIONS)[number];
@@ -50,6 +50,14 @@ export const Y2K_DEFAULTS = {
 export const SLEAZE_DEFAULTS = {
   heroHeading: "Already broken in.",
   statement: "Secondhand, hand-picked, photographed as is.",
+};
+
+/** Underground Archive's own default words. */
+export const ARCHIVE_DEFAULTS = {
+  heroHeading: "Not made to fit in.",
+  statement: "Good clothes never die.",
+  storyHeading: "Not everything needs to be new.",
+  storyBody: "We find pieces worth wearing again. Independent finds. Old favourites. No uniform required.",
 };
 
 export const EDITORIAL_DEFAULTS = {

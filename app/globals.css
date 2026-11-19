@@ -569,3 +569,175 @@
 
 /* Shrikhand leans and drops below the line: give the reveal mask room. */
 [data-theme="indie_sleaze"] .enter-rise { padding: 0 0.06em 0.14em 0; }
+
+/*
+ * Underground Archive: a 2000s skate zine run off a photocopier, selling a real
+ * archive of clothes. Washed black and dirty white do the work; rust red is the
+ * signature, olive and faded denim turn up sparingly. Anton for headlines, Inter
+ * for reading, IBM Plex Mono for catalogue numbers and dates, a marker for the
+ * odd note in the margin. Texture lives on paper, never on product photos.
+ */
+[data-theme="underground_archive"] {
+  --paper: #e8e4d9;
+  --paper-raised: #f1eee6;
+  --ink: #222321;
+  --ink-soft: #5c5b55;
+  --rule: #c3bfb3;
+  --concrete: #85847d;
+  --rust: #9a4035;
+  --olive: #666b4c;
+  --denim: #526779;
+  --on-dark-soft: #a8a69e;
+  --accent: #222321;
+  --accent-ink: #e8e4d9;
+  --highlight: #9a4035;
+  --sold: #222321;
+  --display: var(--font-anton), "Bebas Neue", Impact, "Arial Narrow Bold", sans-serif;
+  --body: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --label: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --promo: var(--font-condensed), "Arial Narrow", sans-serif;
+  --hand: var(--font-marker), "Marker Felt", "Comic Sans MS", cursive;
+  --display-weight: 400;
+  --display-tracking: 0.005em;
+  --card-radius: 0px;
+  --control-radius: 0px;
+  --body-leading: 1.6;
+  /* Paper grain: fractal noise multiplied into the page colour. */
+  background-color: var(--paper);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.13 0 0 0 0 0.12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-theme="underground_archive"] .display { text-transform: uppercase; line-height: 0.9; }
+[data-theme="underground_archive"] .label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+[data-theme="underground_archive"] ::selection { background: var(--rust); color: var(--paper); }
+[data-theme="underground_archive"] :where(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--rust); }
+
+/* The header is a black strip, like the masthead band on a zine cover. */
+[data-theme="underground_archive"] .site-header { background: var(--ink); color: var(--paper); border-bottom: 0; backdrop-filter: none; }
+[data-theme="underground_archive"] .site-header .nav-link { font-family: var(--promo); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.04em; text-transform: uppercase; }
+[data-theme="underground_archive"] .site-header .nav-link:hover,
+[data-theme="underground_archive"] .site-header .nav-link[aria-current="page"] { color: #e8e4d9; background-size: 100% 2px; background-image: linear-gradient(var(--rust), var(--rust)); }
+[data-theme="underground_archive"] .announce { background: var(--rust); color: var(--paper); }
+[data-theme="underground_archive"] :is(button, a).bg-ink:hover { background: var(--rust); }
+[data-theme="underground_archive"] .page-progress { --highlight: var(--rust); }
+[data-theme="underground_archive"] .filter-sheet { background: var(--paper); }
+
+/* Type helpers. */
+.ua-mono { font-family: var(--label); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ua-promo { font-family: var(--promo); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+.ua-hand { font-family: var(--hand); font-weight: 400; line-height: 1.15; }
+
+/* Photocopied headline: speckle eaten out of the letters, like a third-generation xerox. */
+.ua-xerox {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='x'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -14 11.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23x)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='x'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -14 11.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23x)'/%3E%3C/svg%3E");
+}
+
+/* Halftone dots, for editorial blocks (never over a product photo). */
+.ua-halftone {
+  background-image: radial-gradient(currentColor 1px, transparent 1.4px);
+  background-size: 7px 7px;
+}
+
+/* A strip of masking tape across a corner. */
+.ua-tape { position: relative; }
+.ua-tape::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -12px;
+  left: 50%;
+  width: 96px;
+  height: 26px;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: rgb(232 228 217 / 0.78);
+  box-shadow: 0 1px 0 rgb(34 35 33 / 0.08);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 45%);
+  pointer-events: none;
+}
+
+/* An ink stamp: issue numbers, drop dates. */
+.ua-stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  padding: 0.3rem 0.55rem;
+  font-family: var(--label);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  rotate: -4deg;
+}
+
+/* Sticker label on a card: a slight tilt that straightens on hover. */
+.ua-sticker {
+  font-family: var(--label);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.45rem;
+  rotate: -2deg;
+  transition: rotate 200ms ease;
+}
+.group:hover .ua-sticker { rotate: 0deg; }
+
+/* A torn paper edge between sections. */
+.ua-rip {
+  height: 14px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V6l6 3 7-6 5 5 8-4 6 6 9-7 7 5 5-3 9 6 8-6 6 4 7-5 9 6 6-3 8 4 7-6 7 5V14z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='14' preserveAspectRatio='none'%3E%3Cpath d='M0 14V6l6 3 7-6 5 5 8-4 6 6 9-7 7 5 5-3 9 6 8-6 6 4 7-5 9 6 6-3 8 4 7-6 7 5V14z'/%3E%3C/svg%3E") 0 0 / 120px 14px repeat-x;
+}
+.ua-rip.flip { rotate: 180deg; }
+
+/* Announcement marquee: two copies of the list slide by; pauses on hover, focus or request. */
+.ua-marquee-track { display: flex; width: max-content; }
+@media (prefers-reduced-motion: no-preference) {
+  .ua-marquee-track { animation: ua-marquee var(--marquee-duration, 40s) linear infinite; }
+  .ua-marquee:hover .ua-marquee-track,
+  .ua-marquee:focus-within .ua-marquee-track,
+  .ua-marquee[data-paused="true"] .ua-marquee-track { animation-play-state: paused; }
+}
+@keyframes ua-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Masonry columns that keep each card whole. */
+.ua-masonry > * { break-inside: avoid; }
+
+/* Admin, Underground Archive variant: the brand's paper, ink and type, kept plain and dense. */
+[data-admin][data-admin-theme="underground_archive"] {
+  --paper: #e8e4d9;
+  --paper-raised: #f1eee6;
+  --ink: #222321;
+  --ink-soft: #5c5b55;
+  --rule: #c9c5b9;
+  --accent: #222321;
+  --accent-ink: #e8e4d9;
+  --highlight: #9a4035;
+  --sold: #9a4035;
+  --ok: #4f5a2e;
+  --warn: #8a5a00;
+  --display: var(--font-anton), Impact, sans-serif;
+  --body: var(--font-inter), "Helvetica Neue", Arial, sans-serif;
+  --label: var(--font-plex-mono), ui-monospace, monospace;
+  --display-weight: 400;
+  --display-tracking: 0.01em;
+  --card-radius: 0px;
+  --control-radius: 0px;
+  font-size: 14.5px;
+}
+[data-admin][data-admin-theme="underground_archive"] main h1 { text-transform: uppercase; font-weight: 400; letter-spacing: 0.01em; }
+[data-admin][data-admin-theme="underground_archive"] thead { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+[data-admin][data-admin-theme="underground_archive"] .admin-side { background: var(--ink); color: var(--paper); --ink-soft: #a8a69e; border-color: var(--ink); }
+[data-admin][data-admin-theme="underground_archive"] .admin-side .display { text-transform: uppercase; }
+[data-admin][data-admin-theme="underground_archive"] .admin-side .nav-link { font-family: var(--label); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+[data-admin][data-admin-theme="underground_archive"] .admin-side .nav-link:hover { background-image: linear-gradient(var(--highlight), var(--highlight)); background-size: 100% 2px; }
+[data-admin][data-admin-theme="underground_archive"] :where(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--highlight); }
+[data-theme="underground_archive"] .ua-footer .bg-ink { --ink-soft: #a8a69e; }
+[data-theme="underground_archive"] .ua-footer .bg-ink .nav-link:hover { background-image: linear-gradient(var(--rust), var(--rust)); background-size: 100% 2px; }
