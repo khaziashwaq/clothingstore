@@ -489,50 +489,59 @@
 }
 
 /*
- * Indie Sleaze: a 2008 fashion blog with a real shop's manners. Vintage cream
- * paper, washed-black ink, concrete and silver for the quiet parts, cherry red
- * for the few things that need to be seen (one-of-one, reductions, sold). A tall
- * poster face for headlines, a plain grotesk for reading, a didone italic for
- * captions. Photographs lead; nothing glows, tilts or follows the pointer.
+ * Dhobi Ghat (stored as indie_sleaze): the city's open-air laundry, where every
+ * secondhand piece has been washed and hung in the sun. Paper is faded chambray,
+ * ink is deep indigo dye, marigold is the strip of sun (announcements, progress,
+ * the odd sticker), rani pink marks what needs seeing: one-of-one, reductions,
+ * sold. Headlines in Shrikhand, a fat italic born in Gujarati type; reading in
+ * Instrument Sans; captions in Instrument Serif italic. No black anywhere.
  */
 [data-theme="indie_sleaze"] {
-  --paper: #e9e5dd;
-  --paper-raised: #f2efe9;
-  --ink: #171717;
-  --ink-soft: #5b5750;
-  --rule: #c4beb4;
-  --concrete: #89847d;
-  --silver: #a6a6a6;
-  --cherry: #b52d3b;
-  --accent: #171717;
-  --accent-ink: #e9e5dd;
-  --highlight: #b52d3b;
-  --sold: #171717;
-  --display: var(--font-anton), Impact, "Arial Narrow Bold", sans-serif;
-  --body: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
-  --label: var(--font-geist), "Helvetica Neue", Arial, sans-serif;
+  --paper: #e3e8ee;
+  --paper-raised: #f2f5f8;
+  --ink: #1b2457;
+  --ink-soft: #4a5582;
+  --rule: #b6c0d8;
+  --seam: #3a4783;
+  --wash: #b4c3ea;
+  --pop: #c2185b;
+  --marigold: #f5b51e;
+  --accent: #1b2457;
+  --accent-ink: #f2f5f8;
+  --highlight: #c2185b;
+  --sold: #1b2457;
+  --display: var(--font-shrikhand), "Cooper Black", Georgia, serif;
+  --body: var(--font-instrument-sans), "Helvetica Neue", Arial, sans-serif;
+  --label: var(--font-instrument-sans), "Helvetica Neue", Arial, sans-serif;
+  --caption: var(--font-instrument-serif), Georgia, serif;
   --display-weight: 400;
-  --display-tracking: 0;
+  --display-tracking: -0.01em;
   --card-radius: 0px;
-  --control-radius: 0px;
+  --control-radius: 4px;
   --body-leading: 1.55;
 }
-[data-theme="indie_sleaze"] .display { text-transform: uppercase; letter-spacing: 0.005em; }
+[data-theme="indie_sleaze"] .display { letter-spacing: -0.01em; }
 [data-theme="indie_sleaze"] .label {
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
+[data-theme="indie_sleaze"] ::selection { background: var(--marigold); color: var(--ink); }
 /* The italic caption voice: brand names, photo captions, diary notes. */
-.caption-italic { font-family: var(--font-bodoni), Didot, Georgia, serif; font-style: italic; }
+.caption-italic { font-family: var(--caption, var(--font-bodoni)), Didot, Georgia, serif; font-style: italic; }
+[data-theme="indie_sleaze"] .caption-italic { font-size: 1.08em; }
 [data-theme="indie_sleaze"] .site-header { background: var(--paper); border-bottom-color: var(--ink); }
-[data-theme="indie_sleaze"] .nav-link[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-[data-theme="indie_sleaze"] :is(button, a).bg-ink:hover { background: var(--cherry); }
+[data-theme="indie_sleaze"] .announce { background: var(--marigold); color: var(--ink); }
+[data-theme="indie_sleaze"] .nav-link[aria-current="page"] { text-decoration: underline wavy; text-decoration-color: var(--pop); text-decoration-thickness: 2px; text-underline-offset: 7px; }
+[data-theme="indie_sleaze"] :is(button, a).bg-ink { border-radius: 999px; }
+[data-theme="indie_sleaze"] :is(button, a).bg-ink:hover { background: var(--pop); }
+/* The loading bar is a strip of marigold. */
+[data-theme="indie_sleaze"] .page-progress { --highlight: var(--marigold); height: 4px; }
 
-/* A strip of tape with a word on it: cherry by default. */
+/* A strip of tape with a word on it: pop colour by default. */
 .tape {
   display: inline-block;
-  background: var(--cherry, #b52d3b);
+  background: var(--pop, #b52d3b);
   color: #f4efe6;
   font-family: var(--body);
   font-size: 0.75rem;
@@ -557,3 +566,6 @@
   .page-progress { background: var(--highlight, #171717); opacity: 0.6; }
 }
 @keyframes page-progress { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+
+/* Shrikhand leans and drops below the line: give the reveal mask room. */
+[data-theme="indie_sleaze"] .enter-rise { padding: 0 0.06em 0.14em 0; }

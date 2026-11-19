@@ -16,7 +16,7 @@ export function StoreHeader({ storefront }: { storefront: Storefront }) {
     || (settings.theme === "indie_sleaze" && free ? `Free shipping in India on orders over ${formatPaise(free)}` : "");
   return (
     <header className="site-header sticky top-0 z-30 border-b border-rule bg-paper/92 backdrop-blur">
-      {announcement && <p className="label bg-ink px-4 py-1.5 text-center text-paper">{announcement}</p>}
+      {announcement && <p className="announce label bg-ink px-4 py-1.5 text-center text-paper">{announcement}</p>}
       <div className="mx-auto grid max-w-[1440px] grid-cols-[1fr_auto] items-center gap-4 px-4 py-1 md:grid-cols-[1fr_auto_1fr] md:px-8">
         <Link href="/" className="flex min-h-11 items-center justify-self-start" aria-label={`${store.name}, home`}>
           {logo ? <Image src={imageUrl(logo)} alt="" width={140} height={44} className="h-9 w-auto" priority /> : <span className="display text-3xl leading-none">{store.name}</span>}

@@ -172,7 +172,7 @@ function SleazeCard({ product, storeId, saved, back, priority = false, feature =
             className="object-cover opacity-0 transition duration-500 group-hover:scale-[1.035] group-hover:opacity-100 motion-reduce:transition-none" />
         )}
         {(!product.available || off !== null) && (
-          <span className={`absolute top-0 left-0 z-10 px-2.5 py-1.5 text-xs font-semibold ${product.available ? "bg-[var(--cherry)] text-paper" : "bg-ink text-paper"}`}>
+          <span className={`absolute top-0 left-0 z-10 px-2.5 py-1.5 text-xs font-semibold ${product.available ? "bg-[var(--pop)] text-paper" : "bg-ink text-paper"}`}>
             {product.available ? `${off}% off` : "Sold"}
           </span>
         )}
@@ -198,7 +198,7 @@ function SleazeCard({ product, storeId, saved, back, priority = false, feature =
         <p className="label flex flex-wrap gap-x-3 text-ink-soft">
           {product.sizes.length > 0 && <span>{product.sizes.length === 1 ? sizeLabel(product.sizes[0]) : `${product.sizes.length} sizes`}</span>}
           <span>{CONDITION_LABELS[product.condition]}</span>
-          <span className={product.available && units === 1 ? "font-semibold text-[var(--cherry)]" : ""}>{stock}</span>
+          <span className={product.available && units === 1 ? "font-semibold text-[var(--pop)]" : ""}>{stock}</span>
         </p>
       </div>
     </article>

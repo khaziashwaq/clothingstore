@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anton, Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Geist, Newsreader, VT323 } from "next/font/google";
+import { Archivo, Barlow_Condensed, Bodoni_Moda, Bricolage_Grotesque, Instrument_Sans, Instrument_Serif, Newsreader, Shrikhand, VT323 } from "next/font/google";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
@@ -57,18 +57,28 @@ const vt323 = VT323({
   preload: false,
 });
 
-// Indie Sleaze: a tall poster face for display, a plain contemporary grotesk for everything else.
-const anton = Anton({
+// Dhobi Ghat (the indie_sleaze theme): a fat Gujarati-born script-italic for
+// headlines, a plain grotesk for reading, a serif italic for captions.
+const shrikhand = Shrikhand({
   subsets: ["latin"],
   weight: "400",
-  variable: "--font-anton",
+  variable: "--font-shrikhand",
   display: "swap",
   preload: false,
 });
 
-const geist = Geist({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  variable: "--font-geist",
+  variable: "--font-instrument-sans",
+  display: "swap",
+  preload: false,
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
   display: "swap",
   preload: false,
 });
@@ -102,7 +112,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en-IN"
-      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable} ${anton.variable} ${geist.variable}`}
+      className={`${newsreader.variable} ${bodoni.variable} ${barlowCondensed.variable} ${bricolage.variable} ${clash.variable} ${satoshi.variable} ${archivo.variable} ${vt323.variable} ${shrikhand.variable} ${instrumentSans.variable} ${instrumentSerif.variable}`}
     >
       <body>{children}</body>
     </html>

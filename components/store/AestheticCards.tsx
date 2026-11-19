@@ -28,7 +28,7 @@ export function AestheticCards({ collections }: { collections: EditorialCollecti
                     {front && <Image src={imageUrl(front)} alt="" fill sizes="(min-width: 1024px) 18vw, 45vw" className="object-cover" />}
                   </span>
                 </div>
-                <p className="display mt-6 text-[clamp(1.8rem,3vw,2.6rem)] leading-none group-hover:underline group-hover:decoration-[var(--cherry)] group-hover:decoration-4 group-hover:underline-offset-4">{c.name}</p>
+                <p className="display mt-6 text-[clamp(1.8rem,3vw,2.6rem)] leading-none group-hover:underline group-hover:decoration-[var(--pop)] group-hover:decoration-4 group-hover:underline-offset-4">{c.name}</p>
                 <p className="label mt-1 text-ink-soft">{c.count} {c.count === 1 ? "piece" : "pieces"}</p>
               </Link>
             </li>

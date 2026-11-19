@@ -44,7 +44,7 @@ export default async function SettingsPage() {
             <option value="minimal_streetwear">Minimal Streetwear: black and white, bold type</option>
             <option value="playful_thrift">Playful Thrift: pastels, playful type</option>
             <option value="y2k_archive">Y2K Archive: chrome, flash photography, stickers</option>
-            <option value="indie_sleaze">Indie Sleaze: washed black, cream, cherry red, photography first</option>
+            <option value="indie_sleaze">Dhobi Ghat: chambray, indigo, marigold and rani pink, photography first</option>
           </select>
         </label>
         <div className="grid grid-cols-2 gap-3">

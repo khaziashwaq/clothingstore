@@ -67,7 +67,7 @@ export default async function ProductPage({ params }: PageProps) {
           <span>{product.brand ?? storefront.store.name}</span>
           <span>{product.available ? (oneOfOne ? "One of one" : "Available") : "Sold"}</span>
         </div>
-        <h1 className={`display mt-2 leading-[0.85] [text-wrap:balance] ${y2k ? "text-[clamp(2.2rem,5.6vw,5.75rem)] lg:max-w-[18ch]" : sleaze ? "text-[clamp(2.6rem,6.5vw,6.75rem)] lg:max-w-[20ch]" : "text-[clamp(2.8rem,8.5vw,9rem)] lg:max-w-[14ch]"}`}>{product.title}</h1>
+        <h1 className={`display mt-2 [text-wrap:balance] ${y2k ? "leading-[0.85] text-[clamp(2.2rem,5.6vw,5.75rem)] lg:max-w-[18ch]" : sleaze ? "text-[clamp(2.3rem,5.2vw,5.25rem)] leading-[1] lg:max-w-[22ch]" : "leading-[0.85] text-[clamp(2.8rem,8.5vw,9rem)] lg:max-w-[14ch]"}`}>{product.title}</h1>
       </header>
 
       <div className={`mt-6 grid gap-x-6 gap-y-10 lg:grid-cols-12 ${sleaze ? "lg:mt-8" : "lg:mt-[-2.5rem]"}`}>
