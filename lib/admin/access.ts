@@ -22,7 +22,8 @@ export const requireStaff = cache(async (): Promise<StaffContext> => {
       [store.id, userId],
     ),
   );
-  if (!row.role && !row.admin) notFound();
+  // Signed in, but not on this store's staff: say so rather than a bare 404.
+  if (!row.role && !row.admin) redirect("/account/admin-access");
   return { store, userId, role: (row.role ?? "platform_admin") as StaffContext["role"] };
 });
 

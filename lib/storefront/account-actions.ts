@@ -52,6 +52,12 @@ export async function signOut() {
   redirect("/");
 }
 
+/** Signs out, then straight back to sign-in so a staff account can be used for the admin. */
+export async function switchToStaffAccount() {
+  await auth.signOut();
+  redirect("/auth/sign-in?redirectTo=/admin");
+}
+
 const lookup = z.object({
   number: z.coerce.number().int().min(1).max(10_000_000),
   email: z.string().trim().toLowerCase().email(),
