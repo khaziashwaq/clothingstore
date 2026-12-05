@@ -8,6 +8,14 @@ import { useCart } from "@/lib/cart/store";
 import { formatPaise } from "@/lib/money";
 import { imageUrl } from "@/lib/storefront/catalog-shared";
 
+function BagSkeleton({ rows }: { rows: number }) {
+  return (
+    <div role="status" aria-label="Loading your bag" className="flex flex-col gap-4">
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="flex gap-4"><div className="skeleton aspect-[4/5] w-24" /><div className="flex flex-1 flex-col gap-2"><div className="skeleton h-4 w-3/4" /><div className="skeleton h-4 w-1/3" /></div></div>)}
+    </div>
+  );
+}
+
 export function CartView({ storeId, compact = false, onNavigate }: { storeId: string; compact?: boolean; onNavigate?: () => void }) {
   const cart = useCart(storeId);
   const key = JSON.stringify(cart.lines);
@@ -18,13 +26,16 @@ export function CartView({ storeId, compact = false, onNavigate }: { storeId: st
   const loading = priced?.key !== key;
 
   useEffect(() => {
+    // Nothing to price until the bag has been read, or when it's empty.
+    if (!cart.ready || key === "[]") return;
     let live = true;
     quoteCart(JSON.parse(key)).then((result) => {
       if (live) setPriced({ key, quote: result });
     });
     return () => { live = false; };
-  }, [key]);
+  }, [key, cart.ready]);
 
+  if (!cart.ready) return <BagSkeleton rows={2} />;
   if (!cart.lines.length) {
     return (
       <div className="flex flex-col items-start gap-4">
@@ -34,11 +45,7 @@ export function CartView({ storeId, compact = false, onNavigate }: { storeId: st
     );
   }
   if (!quote) {
-    return loading ? (
-      <div role="status" aria-label="Checking prices and stock" className="flex flex-col gap-4">
-        {cart.lines.map((l) => <div key={l.variantId} className="flex gap-4"><div className="skeleton aspect-[4/5] w-24" /><div className="flex flex-1 flex-col gap-2"><div className="skeleton h-4 w-3/4" /><div className="skeleton h-4 w-1/3" /></div></div>)}
-      </div>
-    ) : <p role="status">We couldn't load your bag. Refresh to try again.</p>;
+    return loading ? <BagSkeleton rows={cart.lines.length} /> : <p role="status">We couldn't load your bag. Refresh to try again.</p>;
   }
 
   const blocked = quote.unavailable.length > 0;

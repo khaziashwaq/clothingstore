@@ -3,20 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { blankable, fieldErrors, rupeeAmount } from "@/lib/validation/fields";
 import { transaction } from "@/lib/server/db";
 import { CONDITIONS } from "@/lib/storefront/filters";
 import { adminQuery, requireStaff } from "./access";
 
 export type ActionState = { ok: boolean; message: string; fieldErrors?: Record<string, string> } | null;
 
-const rupees = z.coerce.number().min(0).max(10_000_000).transform((r) => Math.round(r * 100));
-const optionalRupees = z.union([z.literal("").transform(() => null), rupees]).nullable().default(null);
+const rupees = (label: string) => rupeeAmount(label).transform((r) => Math.round(r * 100));
+const optionalRupees = (label: string) => blankable(rupees(label)).transform((v) => v ?? null);
 
 const variant = z.object({
   id: z.string().uuid().optional(),
-  size: z.string().trim().min(1).max(40),
-  stock: z.coerce.number().int().min(0).max(10_000),
-  priceOverride: optionalRupees,
+  size: z.string().trim().min(1, "Name the size, like M or Waist 30.").max(40, "Keep the size under 40 characters."),
+  stock: z.coerce.number({ error: "Stock must be a whole number." }).int("Stock must be a whole number.").min(0, "Stock can't be negative.").max(10_000, "Stock is too large."),
+  priceOverride: optionalRupees("Own price"),
 });
 
 const image = z.object({ path: z.string().max(300), alt: z.string().trim().max(200).default("") });
@@ -29,10 +30,10 @@ const productSchema = z.object({
   defects: z.string().trim().max(2000).default(""),
   colour: z.string().trim().max(60).default(""),
   categoryId: z.union([z.literal(""), z.string().uuid()]).default(""),
-  price: rupees,
-  originalPrice: optionalRupees,
+  price: rupees("Selling price"),
+  originalPrice: optionalRupees("Original price"),
   status: z.enum(["draft", "published", "archived"]),
-  measurements: z.record(z.string().max(30), z.coerce.number().min(0).max(1000)).default({}),
+  measurements: z.record(z.string().max(30), z.coerce.number({ error: "Measurements must be numbers, in inches." }).min(0, "Measurements can't be negative.").max(1000, "That measurement is too large.")).default({}),
   variants: z.array(variant).min(1, "Add at least one size.").max(30),
   images: z.array(image).max(20),
 });
@@ -55,10 +56,15 @@ export async function saveProduct(productId: string | null, _: ActionState, form
   }
   const parsed = productSchema.safeParse(raw);
   if (!parsed.success) {
-    const fieldErrors = Object.fromEntries(parsed.error.issues.map((i) => [i.path.join("."), i.message]));
-    return { ok: false, message: "Fix the highlighted fields.", fieldErrors };
+    const errors = fieldErrors(parsed.error);
+    const count = Object.keys(errors).length;
+    return { ok: false, message: `Fix the ${count === 1 ? "highlighted field" : `${count} highlighted fields`}.`, fieldErrors: errors };
   }
   const p = parsed.data;
+  // Shoppers decide from photos; a listing without one shouldn't go on sale.
+  if (p.status === "published" && p.images.length === 0) {
+    return { ok: false, message: "Add a photo before publishing, or save it as a draft.", fieldErrors: { images: "Add at least one photo to publish this piece." } };
+  }
   const prefix = `stores/${staff.store.id}/products/`;
   if (p.images.some((img) => !img.path.startsWith(prefix) && !img.path.startsWith("/"))) {
     return { ok: false, message: "One of the photos isn't from this store. Remove it and upload again." };

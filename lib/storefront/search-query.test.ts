@@ -25,3 +25,9 @@ test("nothing searchable gives null", () => {
 test("non-latin words are kept", () => {
   assert.equal(searchTerms("कुर्ता"), "कुर्ता:*");
 });
+
+test("Latin accents fold away, so plain typing finds accented brands", () => {
+  assert.equal(searchTerms("Stüssy"), "stussy:*");
+  assert.equal(searchTerms("stussy"), "stussy:*");
+  assert.equal(searchTerms("Café Crème"), "cafe:* & creme:*");
+});

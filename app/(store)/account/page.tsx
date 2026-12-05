@@ -40,8 +40,8 @@ export default async function AccountPage() {
 
       {!verified && (
         <p className="rounded-[var(--card-radius)] border-2 border-ink p-4">
-          Verify your email to see orders you placed before signing up.{" "}
-          <Link href={`/auth/verify-email?email=${encodeURIComponent(data.user.email)}`} className="underline underline-offset-4">Verify now</Link>
+          This account's email isn't verified, so orders you placed as a guest can't be linked to it.
+          Sign out, then sign in with Google using the same email.
         </p>
       )}
 
@@ -77,7 +77,7 @@ export default async function AccountPage() {
             ))}
           </ul>
         )}
-        {customer ? <AddressForm /> : <p>Verify your email to save addresses.</p>}
+        {customer ? <AddressForm /> : <p>Sign in with Google to save addresses.</p>}
       </section>
       <Link href="/wishlist" className="underline underline-offset-4">Your saved pieces</Link>
     </div>

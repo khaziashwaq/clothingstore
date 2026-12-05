@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { blankable, rupeeAmount } from "@/lib/validation/fields";
 import { transaction } from "@/lib/server/db";
 import { encryptSecret } from "@/lib/server/secrets";
 import { forgetStorefronts } from "@/lib/storefront/catalog";
@@ -105,8 +106,8 @@ export async function saveContactAndPolicies(_: SettingsState, form: FormData): 
 export async function saveShippingAndCheckout(_: SettingsState, form: FormData): Promise<SettingsState> {
   await requireOwner();
   const parsed = z.object({
-    flatRate: z.coerce.number().min(0).max(100_000),
-    freeOver: z.union([z.literal(""), z.coerce.number().min(0)]).default(""),
+    flatRate: rupeeAmount("Shipping charge", 100_000),
+    freeOver: blankable(rupeeAmount("Free shipping over")),
     codEnabled: z.literal("on").optional(),
     notificationEmail: optional(z.string().email("Enter a valid email for order alerts.")),
   }).safeParse(Object.fromEntries(form));
@@ -115,7 +116,7 @@ export async function saveShippingAndCheckout(_: SettingsState, form: FormData):
   await adminQuery((sql, { store }) =>
     sql("update store_settings set shipping = $2, cod_enabled = $3, order_notification_email = $4, updated_at = now() where store_id = $1", [
       store.id,
-      { flat_rate: Math.round(s.flatRate * 100), free_over: s.freeOver === "" ? null : Math.round(s.freeOver * 100) },
+      { flat_rate: Math.round(s.flatRate * 100), free_over: s.freeOver === undefined ? null : Math.round(s.freeOver * 100) },
       s.codEnabled === "on",
       s.notificationEmail || null,
     ]),

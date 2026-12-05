@@ -2,7 +2,7 @@ import "server-only";
 import { isValidOrderLink } from "@/lib/commerce/order-link";
 import { transaction } from "@/lib/server/db";
 import { currentStore, storeQuery } from "@/lib/server/request";
-import type { Sql } from "@/lib/server/context";
+import { queuedSql, type Sql } from "@/lib/server/context";
 
 export { ORDER_STATUS_LABELS } from "./order-labels";
 
@@ -40,7 +40,8 @@ export async function viewOrder(orderId: string, token?: string): Promise<OrderV
   const store = await currentStore();
   if (!store || !/^[0-9a-f-]{36}$/i.test(orderId)) return null;
   if (isValidOrderLink(orderId, token)) {
-    return transaction((tx) => load(async (text, values) => (await tx.query(text, values)).rows, store.id, orderId));
+    // queuedSql: load() runs its item, event and shipment queries with Promise.all.
+    return transaction((tx) => load(queuedSql(tx), store.id, orderId));
   }
   return storeQuery((sql) => load(sql, store.id, orderId));
 }

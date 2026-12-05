@@ -6,6 +6,8 @@ import { formatPaise } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
+const CLOSED = ["cancelled", "returned", "refunded"];
+
 type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string }> };
 
 export default async function OrderPage({ params, searchParams }: PageProps) {
@@ -21,7 +23,9 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
         {fresh && order.status !== "pending" && order.status !== "cancelled" && <p className="text-lg">Thank you. We've emailed a confirmation to {order.email}.</p>}
         <h1 className="display text-5xl">Order #{order.number}</h1>
         <p className="text-xl font-bold">{ORDER_STATUS_LABELS[order.status] ?? order.status}</p>
-        {order.payment_method === "cod" && order.payment_status === "cod_due" && <p>Pay {formatPaise(order.total)} in cash when it arrives.</p>}
+        {/* A closed order owes nothing, whatever its payment record still says. */}
+        {order.payment_method === "cod" && order.payment_status === "cod_due" && !CLOSED.includes(order.status) && <p>Pay {formatPaise(order.total)} in cash when it arrives.</p>}
+        {order.status === "cancelled" && <p>This order was cancelled. {order.payment_status === "paid" ? "Your payment will be refunded to the way you paid." : "Nothing is owed."}</p>}
         {order.status === "pending" && <p>We haven't received your payment yet. If you paid, this updates within a few minutes.</p>}
       </header>
 

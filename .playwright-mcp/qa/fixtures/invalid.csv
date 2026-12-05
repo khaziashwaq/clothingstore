@@ -1,0 +1,5 @@
+title,brand,category,condition,price
+,QA Brand,Tees,good,100
+QA bad cond,QA Brand,Tees,mint,100
+QA bad price,QA Brand,Tees,good,abc
+QA negative,QA Brand,Tees,good,-5

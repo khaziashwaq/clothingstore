@@ -95,7 +95,7 @@ export async function listProducts(filters: Filters) {
 
     // Title, brand and description (indexed), plus the category name and colour.
     const terms = searchTerms(filters.q);
-    if (terms) add((n) => `(p.search || to_tsvector('simple', coalesce((select c.name from categories c where c.id = p.category_id), '') || ' ' || coalesce(p.colour, ''))) @@ to_tsquery('simple', ${n})`, terms);
+    if (terms) add((n) => `(p.search || to_tsvector('simple', app.fold(coalesce((select c.name from categories c where c.id = p.category_id), '') || ' ' || coalesce(p.colour, '')))) @@ to_tsquery('simple', ${n})`, terms);
     if (filters.category) {
       add((n) => `p.category_id = (select c.id from categories c where c.store_id = $1 and c.slug = ${n})`, filters.category);
     }
@@ -206,7 +206,8 @@ export async function listCollections({ featuredOnly = false } = {}) {
   );
 }
 
-export async function getCollection(slug: string) {
+/** Cached per request: the segment layout checks it exists, the page renders it. */
+export const getCollection = cache(async (slug: string) => {
   return storeQuery(async (sql, { storeId }) => {
     const rows = await sql<{ id: string; name: string; description: string }>(
       "select id, name, description from collections where store_id = $1 and slug = $2",
@@ -220,7 +221,7 @@ export async function getCollection(slug: string) {
     );
     return { ...rows[0], items };
   });
-}
+});
 
 export type EditorialCollection = { name: string; href: string; description: string; images: string[]; count: number };
 

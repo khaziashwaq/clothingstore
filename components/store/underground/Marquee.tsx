@@ -25,9 +25,11 @@ export function Marquee({ items }: { items: string[] }) {
     </ul>
   );
   return (
-    <div className="announce ua-marquee ua-mono relative flex items-center overflow-hidden py-2" data-paused={paused}
+    <section aria-label="Announcements" className="announce ua-marquee ua-mono relative flex items-center overflow-hidden py-2" data-paused={paused}
       style={{ ["--marquee-duration" as string]: `${Math.max(24, items.join("").length * 0.45)}s` }}>
-      <div className="ua-marquee-track" role="list" aria-label="Announcements">
+      {/* The visible <ul> is the list; this wrapper only moves it, so it carries no role
+          (a role="list" around <ul> elements is invalid ARIA). */}
+      <div className="ua-marquee-track">
         {list(false)}
         {list(true)}
       </div>
@@ -38,6 +40,6 @@ export function Marquee({ items }: { items: string[] }) {
           {paused ? <path d="M4 2.5v11l9-5.5z" /> : <path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" />}
         </svg>
       </button>
-    </div>
+    </section>
   );
 }

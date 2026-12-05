@@ -8,24 +8,20 @@ import { currentCustomer } from "@/lib/commerce/customers";
 import { orderLinkToken } from "@/lib/commerce/order-link";
 import { query } from "@/lib/server/db";
 import { currentStore, storeQuery } from "@/lib/server/request";
+import { addressFields, fieldErrors } from "@/lib/validation/fields";
 
 export type FormState = { ok: boolean; message: string } | null;
+/** A failed address save sends back what was typed, so the form can keep it. */
+export type AddressState = { ok: boolean; message: string; fieldErrors?: Record<string, string>; values?: Record<string, string> } | null;
 
-const address = z.object({
-  name: z.string().trim().min(1).max(100),
-  phone: z.string().trim().regex(/^[6-9][0-9]{9}$/, "Enter a 10-digit Indian mobile number."),
-  line1: z.string().trim().min(3).max(200),
-  line2: z.string().trim().max(200).default(""),
-  city: z.string().trim().min(2).max(100),
-  state: z.string().trim().min(2).max(100),
-  postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a 6-digit PIN code."),
-});
+const address = z.object(addressFields);
 
-export async function saveAddress(_: FormState, form: FormData): Promise<FormState> {
+export async function saveAddress(_: AddressState, form: FormData): Promise<AddressState> {
   const customer = await currentCustomer();
   if (!customer) redirect("/auth/sign-in?redirectTo=/account");
-  const parsed = address.safeParse(Object.fromEntries(form));
-  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const values = Object.fromEntries([...form].filter(([k, v]) => !k.startsWith("$") && typeof v === "string")) as Record<string, string>;
+  const parsed = address.safeParse(values);
+  if (!parsed.success) return { ok: false, message: "Check the highlighted details.", fieldErrors: fieldErrors(parsed.error), values };
   const a = parsed.data;
   // Row-level security confirms the address belongs to the signed-in shopper in this store.
   await storeQuery(async (sql, { storeId }) => {
@@ -59,7 +55,8 @@ export async function switchToStaffAccount() {
 }
 
 const lookup = z.object({
-  number: z.coerce.number().int().min(1).max(10_000_000),
+  // Shoppers copy "#1002" from the confirmation page and email; accept it with or without the #.
+  number: z.preprocess((v) => (typeof v === "string" ? v.trim().replace(/^#\s*/, "") : v), z.coerce.number().int().min(1).max(10_000_000)),
   email: z.string().trim().toLowerCase().email(),
 });
 

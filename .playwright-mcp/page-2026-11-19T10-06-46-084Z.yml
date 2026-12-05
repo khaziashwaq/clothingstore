@@ -1,0 +1,287 @@
+- generic [ref=f34e1]:
+  - generic [ref=f34e2]:
+    - link "Skip to content" [ref=f34e3] [cursor=pointer]:
+      - /url: "#main"
+    - banner [ref=f34e4]:
+      - generic [ref=f34e5]:
+        - list "Announcements" [ref=f34e6]:
+          - list [ref=f34e7]:
+            - listitem [ref=f34e8]:
+              - generic [ref=f34e9]: "Issue 01 is out: 11 pieces listed the week of 9 Nov 2026"
+              - generic [aria-hidden] [ref=f34e10]: ✕
+            - listitem [ref=f34e11]:
+              - generic [ref=f34e12]: Free shipping in India on orders over ₹5,000
+              - generic [aria-hidden] [ref=f34e13]: ✕
+          - list [aria-hidden] [ref=f34e14]:
+            - listitem [ref=f34e15]:
+              - generic [ref=f34e16]: "Issue 01 is out: 11 pieces listed the week of 9 Nov 2026"
+              - generic [aria-hidden] [ref=f34e17]: ✕
+            - listitem [ref=f34e18]:
+              - generic [ref=f34e19]: Free shipping in India on orders over ₹5,000
+              - generic [aria-hidden] [ref=f34e20]: ✕
+        - button "Pause announcements" [ref=f34e21] [cursor=pointer]
+      - generic [ref=f34e25]:
+        - link "SSNCEE, home" [ref=f34e27] [cursor=pointer]:
+          - /url: /
+          - generic [ref=f34e28]: SSNCEE
+        - navigation "Main" [ref=f34e29]:
+          - list [ref=f34e30]:
+            - listitem [ref=f34e31]:
+              - link "Shop" [ref=f34e32] [cursor=pointer]:
+                - /url: /shop
+            - listitem [ref=f34e33]:
+              - link "New in" [ref=f34e34] [cursor=pointer]:
+                - /url: /new
+            - listitem [ref=f34e35]:
+              - link "Collections" [ref=f34e36] [cursor=pointer]:
+                - /url: /categories
+            - listitem [ref=f34e37]:
+              - link "Archive" [ref=f34e38] [cursor=pointer]:
+                - /url: /archive
+            - listitem [ref=f34e39]:
+              - link "About" [ref=f34e40] [cursor=pointer]:
+                - /url: /about
+        - generic [ref=f34e41]:
+          - link "Search" [ref=f34e42] [cursor=pointer]:
+            - /url: /search
+          - link "Saved" [ref=f34e47] [cursor=pointer]:
+            - /url: /wishlist
+          - link "Account" [ref=f34e51] [cursor=pointer]:
+            - /url: /account
+          - button "Bag, 0 items" [ref=f34e56] [cursor=pointer]:
+            - generic [ref=f34e61]: Bag
+    - main [ref=f34e62]:
+      - article [ref=f34e122]:
+        - navigation "Breadcrumb" [ref=f34e123]:
+          - link "Shop" [ref=f34e124] [cursor=pointer]:
+            - /url: /shop
+          - text: /
+          - link "Jackets" [ref=f34e125] [cursor=pointer]:
+            - /url: /shop?category=jackets
+        - generic [ref=f34e126]:
+          - list "Archive record" [ref=f34e127]:
+            - listitem [ref=f34e128]: Ref. C90404
+            - listitem [ref=f34e129]: Jackets
+            - listitem [ref=f34e130]: Zavanas
+            - listitem [ref=f34e131]: One of one
+          - heading "Bomber Jacket" [level=1] [ref=f34e132]
+        - generic [ref=f34e133]:
+          - region "6 photos" [ref=f34e134]:
+            - list [ref=f34e135]:
+              - listitem [ref=f34e136]:
+                - button "Zoom photo 1 of 6" [ref=f34e137]:
+                  - img "Zavanas Bomber Jacket, photo 1" [ref=f34e138]
+                  - generic [aria-hidden] [ref=f34e139]: 01 / 06
+              - listitem [ref=f34e140]:
+                - button "Zoom photo 2 of 6" [ref=f34e141]:
+                  - img "Zavanas Bomber Jacket, photo 2" [ref=f34e142]
+                  - generic [aria-hidden] [ref=f34e143]: 02 / 06
+              - listitem [ref=f34e144]:
+                - button "Zoom photo 3 of 6" [ref=f34e145]:
+                  - img "Zavanas Bomber Jacket, photo 3" [ref=f34e146]
+                  - generic [aria-hidden] [ref=f34e147]: 03 / 06
+              - listitem [ref=f34e148]:
+                - button "Zoom photo 4 of 6" [ref=f34e149]:
+                  - img "Zavanas Bomber Jacket, photo 4" [ref=f34e150]
+                  - generic [aria-hidden] [ref=f34e151]: 04 / 06
+              - listitem [ref=f34e152]:
+                - button "Zoom photo 5 of 6" [ref=f34e153]:
+                  - img "Zavanas Bomber Jacket, photo 5" [ref=f34e154]
+                  - generic [aria-hidden] [ref=f34e155]: 05 / 06
+              - listitem [ref=f34e156]:
+                - button "Zoom photo 6 of 6" [ref=f34e157]:
+                  - img "Zavanas Bomber Jacket, photo 6" [ref=f34e158]
+                  - generic [aria-hidden] [ref=f34e159]: 06 / 06
+            - dialog "Photo viewer" [ref=f34e334]:
+              - generic [ref=f34e335]:
+                - generic [ref=f34e336]:
+                  - paragraph [ref=f34e337]: 01 / 06
+                  - button "Close" [active] [ref=f34e338] [cursor=pointer]
+                - button "Zoom in" [ref=f34e340]:
+                  - img "Zavanas Bomber Jacket, photo 1" [ref=f34e341]
+                - generic [ref=f34e342]:
+                  - button "Previous photo" [ref=f34e343] [cursor=pointer]: ←
+                  - button "Next photo" [ref=f34e344] [cursor=pointer]: →
+          - generic [ref=f34e160]:
+            - paragraph [ref=f34e161]:
+              - generic [ref=f34e162]: ₹3,500
+            - paragraph [ref=f34e163]: One of one. When it's gone, it's gone.
+            - paragraph [ref=f34e164]:
+              - generic [ref=f34e165]: Size
+              - generic [ref=f34e166]: Fits L
+            - generic [ref=f34e167]:
+              - button "Add to bag, ₹3,500" [ref=f34e168]
+              - status [ref=f34e169]
+            - button "Save Bomber Jacket" [ref=f34e171] [cursor=pointer]:
+              - generic [ref=f34e174]: Save for later
+            - paragraph [ref=f34e175]: "Fit: Relaxed. Size: Fits L."
+            - group [ref=f34e176]:
+              - generic "Shipping and returns" [ref=f34e177] [cursor=pointer]:
+                - text: Shipping and returns
+                - generic [aria-hidden] [ref=f34e178]: +
+          - complementary "Details" [ref=f34e179]:
+            - generic [ref=f34e180]:
+              - paragraph [ref=f34e181]: Condition
+              - paragraph [ref=f34e182]: Excellent
+              - paragraph [ref=f34e183]: Gently worn, no notable flaws.
+              - generic [ref=f34e184]:
+                - list "Condition scale, from fair to new with tags" [ref=f34e185]:
+                  - listitem [ref=f34e186]:
+                    - generic [ref=f34e188]: Fair
+                  - listitem [ref=f34e189]:
+                    - generic [ref=f34e191]: Good
+                  - listitem [ref=f34e192]:
+                    - generic [ref=f34e194]: Excellent
+                  - listitem [ref=f34e195]:
+                    - generic [ref=f34e197]: Like new
+                  - listitem [ref=f34e198]:
+                    - generic [ref=f34e200]: New with tags
+                - paragraph [aria-hidden] [ref=f34e201]:
+                  - generic [ref=f34e202]: Fair
+                  - generic [ref=f34e203]: New with tags
+            - paragraph [ref=f34e204]: No flaws recorded
+            - generic [ref=f34e205]:
+              - generic [ref=f34e206]:
+                - term [ref=f34e207]: Length
+                - definition [ref=f34e208]: 27.5 in
+              - generic [ref=f34e209]:
+                - term [ref=f34e210]: Pit to pit
+                - definition [ref=f34e211]: 29.5 in
+            - paragraph [ref=f34e212]: Measured flat, in inches. Compare with something you own.
+        - region "Related discoveries" [ref=f34e213]:
+          - heading "Related discoveries" [level=2] [ref=f34e215]
+          - list [ref=f34e216]:
+            - listitem [ref=f34e217]:
+              - article [ref=f34e218]:
+                - generic [ref=f34e219]:
+                  - list "Labels" [ref=f34e220]:
+                    - listitem [ref=f34e221]: New drop
+                    - listitem [ref=f34e222]: One of one
+                  - button "Save Hardshell Jacket" [ref=f34e224] [cursor=pointer]
+                  - 'button "Quick view : Hardshell Jacket" [ref=f34e228] [cursor=pointer]':
+                    - text: Quick view
+                    - generic [ref=f34e229]: ": Hardshell Jacket"
+                - generic [ref=f34e230]:
+                  - generic [ref=f34e231]:
+                    - heading [level=3] [ref=f34e232]:
+                      - link "Hardshell Jacket" [ref=f34e233] [cursor=pointer]:
+                        - /url: /products/jack-wolfskin-hardshell-jacket
+                    - paragraph [ref=f34e234]: ₹3,500
+                  - paragraph [ref=f34e235]:
+                    - generic [ref=f34e236]: Fits S
+                    - generic [ref=f34e237]: Excellent
+                    - generic [ref=f34e238]: Jackets
+                    - generic [ref=f34e239]: Jack Wolfskin
+            - listitem [ref=f34e240]:
+              - article [ref=f34e241]:
+                - generic [ref=f34e242]:
+                  - list "Labels" [ref=f34e243]:
+                    - listitem [ref=f34e244]: New drop
+                    - listitem [ref=f34e245]: One of one
+                  - button "Save Blouson Moto Bering Femme Riding Jacket" [ref=f34e247] [cursor=pointer]
+                  - 'button "Quick view : Blouson Moto Bering Femme Riding Jacket" [ref=f34e251] [cursor=pointer]':
+                    - text: Quick view
+                    - generic [ref=f34e252]: ": Blouson Moto Bering Femme Riding Jacket"
+                - generic [ref=f34e253]:
+                  - generic [ref=f34e254]:
+                    - heading [level=3] [ref=f34e255]:
+                      - link "Blouson Moto Bering Femme Riding Jacket" [ref=f34e256] [cursor=pointer]:
+                        - /url: /products/bering-blouson-moto-femme-jacket
+                    - paragraph [ref=f34e257]: ₹4,500
+                  - paragraph [ref=f34e258]:
+                    - generic [ref=f34e259]: Fits S
+                    - generic [ref=f34e260]: Excellent
+                    - generic [ref=f34e261]: Jackets
+                    - generic [ref=f34e262]: Bering
+            - listitem [ref=f34e263]:
+              - article [ref=f34e264]:
+                - generic [ref=f34e265]:
+                  - list "Labels" [ref=f34e266]:
+                    - listitem [ref=f34e267]: New drop
+                    - listitem [ref=f34e268]: One of one
+                  - button "Save World Tour Polo Long Sleeve T-Shirt" [ref=f34e270] [cursor=pointer]
+                  - 'button "Quick view : World Tour Polo Long Sleeve T-Shirt" [ref=f34e274] [cursor=pointer]':
+                    - text: Quick view
+                    - generic [ref=f34e275]: ": World Tour Polo Long Sleeve T-Shirt"
+                - generic [ref=f34e276]:
+                  - generic [ref=f34e277]:
+                    - heading [level=3] [ref=f34e278]:
+                      - link "World Tour Polo Long Sleeve T-Shirt" [ref=f34e279] [cursor=pointer]:
+                        - /url: /products/stussy-world-tour-polo-ls
+                    - paragraph [ref=f34e280]: ₹4,300
+                  - paragraph [ref=f34e281]:
+                    - generic [ref=f34e282]: Fits S/M
+                    - generic [ref=f34e283]: Excellent
+                    - generic [ref=f34e284]: Tees
+                    - generic [ref=f34e285]: Stüssy
+            - listitem [ref=f34e286]:
+              - article [ref=f34e287]:
+                - generic [ref=f34e288]:
+                  - list "Labels" [ref=f34e289]:
+                    - listitem [ref=f34e290]: New drop
+                    - listitem [ref=f34e291]: One of one
+                  - button "Save 700-Fill Pertex Quantum Down Puffer" [ref=f34e293] [cursor=pointer]
+                  - 'button "Quick view : 700-Fill Pertex Quantum Down Puffer" [ref=f34e297] [cursor=pointer]':
+                    - text: Quick view
+                    - generic [ref=f34e298]: ": 700-Fill Pertex Quantum Down Puffer"
+                - generic [ref=f34e299]:
+                  - generic [ref=f34e300]:
+                    - heading [level=3] [ref=f34e301]:
+                      - link "700-Fill Pertex Quantum Down Puffer" [ref=f34e302] [cursor=pointer]:
+                        - /url: /products/the-north-face-700-fill-down-puffer
+                    - paragraph [ref=f34e303]: ₹4,500
+                  - paragraph [ref=f34e304]:
+                    - generic [ref=f34e305]: Fits S
+                    - generic [ref=f34e306]: Excellent
+                    - generic [ref=f34e307]: Puffers
+                    - generic [ref=f34e308]: The North Face
+        - region "You looked at these" [ref=f34e309]:
+          - generic [ref=f34e310]:
+            - heading "You looked at these" [level=2] [ref=f34e311]
+            - link "Your saved finds" [ref=f34e312] [cursor=pointer]:
+              - /url: /wishlist
+          - list [ref=f34e313]:
+            - listitem [ref=f34e314]:
+              - link "Cargo Pants" [ref=f34e315] [cursor=pointer]:
+                - /url: /products/ripen-cargo-pants
+            - listitem [ref=f34e318]:
+              - link "“Going” Long-Sleeve Tee" [ref=f34e319] [cursor=pointer]:
+                - /url: /products/saint-michael-going-ls-tee
+            - listitem [ref=f34e322]:
+              - link "Hardshell Jacket" [ref=f34e323] [cursor=pointer]:
+                - /url: /products/jack-wolfskin-hardshell-jacket
+            - listitem [ref=f34e326]:
+              - link "Vintage AC Milan 1998–99 Home Jersey" [ref=f34e327] [cursor=pointer]:
+                - /url: /products/adidas-ac-milan-1998-99-home-jersey
+            - listitem [ref=f34e330]:
+              - link "Blouson Moto Bering Femme Riding Jacket" [ref=f34e331] [cursor=pointer]:
+                - /url: /products/bering-blouson-moto-femme-jacket
+    - contentinfo [ref=f34e100]:
+      - generic [ref=f34e102]:
+        - generic [ref=f34e103]:
+          - paragraph [ref=f34e104]: Pre-loved. Re-discovered.
+          - navigation "Shop" [ref=f34e105]:
+            - paragraph [ref=f34e106]: Shop
+            - link "Everything" [ref=f34e107] [cursor=pointer]:
+              - /url: /shop
+            - link "Categories" [ref=f34e108] [cursor=pointer]:
+              - /url: /categories
+            - link "Saved pieces" [ref=f34e109] [cursor=pointer]:
+              - /url: /wishlist
+            - link "About" [ref=f34e110] [cursor=pointer]:
+              - /url: /about
+          - navigation "Help" [ref=f34e111]:
+            - paragraph [ref=f34e112]: Help
+            - link "Track an order" [ref=f34e113] [cursor=pointer]:
+              - /url: /orders/track
+            - link "Your account" [ref=f34e114] [cursor=pointer]:
+              - /url: /account
+          - generic [ref=f34e115]:
+            - paragraph [ref=f34e116]: Contact
+            - link "Instagram" [ref=f34e117] [cursor=pointer]:
+              - /url: https://www.instagram.com/ssncee
+            - link "Threads" [ref=f34e118] [cursor=pointer]:
+              - /url: https://www.threads.net/@ssncee
+        - paragraph [aria-hidden] [ref=f34e119]: SSNCEE
+        - paragraph [ref=f34e120]: © 2026 SSNCEE
+  - alert [ref=f34e121]

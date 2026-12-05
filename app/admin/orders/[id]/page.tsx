@@ -8,6 +8,12 @@ import { formatPaise } from "@/lib/money";
 
 type PageProps = { params: Promise<{ id: string }> };
 
+/** A cash-on-delivery record stays "created" until delivery; say what that means for this order. */
+function codLabel(payment: { provider: string; status: string }, orderStatus: string) {
+  if (payment.provider !== "cod" || payment.status !== "created") return payment.status;
+  return ["cancelled", "returned", "refunded"].includes(orderStatus) ? "not collected, order closed" : "to collect on delivery";
+}
+
 export default async function AdminOrder({ params }: PageProps) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -82,7 +88,7 @@ export default async function AdminOrder({ params }: PageProps) {
           </section>
           <section className="rounded-[var(--card-radius)] border border-rule bg-paper-raised p-4">
             <h2 className="mb-2 font-bold">Payment</h2>
-            {payments.map((p, i) => <p key={i}>{p.provider === "cod" ? "Cash on delivery" : `Razorpay${p.method ? `, ${p.method}` : ""}`}: {p.status} ({formatPaise(p.amount)}){p.provider_payment_id ? <span className="block text-sm text-ink-soft">{p.provider_payment_id}</span> : null}</p>)}
+            {payments.map((p, i) => <p key={i}>{p.provider === "cod" ? "Cash on delivery" : `Razorpay${p.method ? `, ${p.method}` : ""}`}: {codLabel(p, order.status)} ({formatPaise(p.amount)}){p.provider_payment_id ? <span className="block text-sm text-ink-soft">{p.provider_payment_id}</span> : null}</p>)}
             {shipments.map((s, i) => <p key={i} className="mt-2">Shipment: {s.courier} {s.tracking_number} ({s.status})</p>)}
           </section>
         </div>

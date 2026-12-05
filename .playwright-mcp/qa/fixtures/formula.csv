@@ -1,0 +1,2 @@
+title,brand,category,condition,price
+"=HYPERLINK(""http://evil.example"",""x"")",QA Brand,Tees,good,100

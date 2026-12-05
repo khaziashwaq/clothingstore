@@ -8,6 +8,7 @@ import { createRazorpayOrder, razorpayConfig } from "@/lib/payments/razorpay";
 import { verifyPaymentSignature } from "@/lib/payments/razorpay-signature";
 import { transaction } from "@/lib/server/db";
 import { currentStore } from "@/lib/server/request";
+import { addressFields, fieldErrors } from "@/lib/validation/fields";
 import { attachProviderOrder, isOutOfStock, loadCoupon, placeOrderTx, priceLines, recordCapturedPayment } from "./checkout-core";
 import { COUPON_MESSAGES, computeTotals, couponProblem } from "./pricing";
 
@@ -60,14 +61,8 @@ export async function quoteCart(input: unknown, couponCode?: string): Promise<Qu
 }
 
 const checkoutSchema = z.object({
-  email: z.string().trim().toLowerCase().email().max(254),
-  name: z.string().trim().min(1).max(100),
-  phone: z.string().trim().regex(/^[6-9][0-9]{9}$/, "Enter a 10-digit Indian mobile number."),
-  line1: z.string().trim().min(3).max(200),
-  line2: z.string().trim().max(200).default(""),
-  city: z.string().trim().min(2).max(100),
-  state: z.string().trim().min(2).max(100),
-  postalCode: z.string().trim().regex(/^[1-9][0-9]{5}$/, "Enter a 6-digit PIN code."),
+  email: z.string().trim().toLowerCase().email("Enter a valid email, like you@example.com.").max(254, "That email is too long."),
+  ...addressFields,
   paymentMethod: z.enum(["razorpay", "cod"]),
   couponCode: z.string().trim().max(32).optional(),
   lines,
@@ -83,8 +78,7 @@ const NOT_CONFIGURED = "Online payment isn't set up for this store yet. Choose c
 export async function placeOrder(input: unknown): Promise<CheckoutResult> {
   const parsed = checkoutSchema.safeParse(input);
   if (!parsed.success) {
-    const fieldErrors = Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message]));
-    return { ok: false, message: "Check the highlighted details.", fieldErrors };
+    return { ok: false, message: "Check the highlighted details.", fieldErrors: fieldErrors(parsed.error) };
   }
   const data = parsed.data;
   const store = await currentStore();

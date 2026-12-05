@@ -19,8 +19,8 @@ export default async function PolicyPage({ params }: PageProps) {
   return (
     <article className="mx-auto max-w-3xl px-4 pt-10 md:px-8">
       <h1 className="display mb-8 text-5xl">{TITLES[key as Key]}</h1>
-      {/* Plain text from the store owner, kept as paragraphs. Never rendered as HTML. */}
-      {text.split(/\n{2,}/).map((paragraph, i) => (
+      {/* Plain text from the store owner, kept as paragraphs (textareas send \r\n line breaks). Never rendered as HTML. */}
+      {text.split(/(?:\r?\n){2,}/).map((paragraph, i) => (
         <p key={i} className="prose-body mb-4 whitespace-pre-line">{paragraph}</p>
       ))}
     </article>

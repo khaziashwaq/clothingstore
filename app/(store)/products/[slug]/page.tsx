@@ -106,8 +106,8 @@ export default async function ProductPage({ params }: PageProps) {
           <details className="group border-y border-rule py-1">
             <summary className="label flex min-h-11 cursor-pointer list-none items-center justify-between">Shipping and returns<span aria-hidden className="transition-transform group-open:rotate-45">+</span></summary>
             <div className="flex flex-col gap-2 pb-3">
-              <p className="prose-body whitespace-pre-line">{policies.shipping.split(/\n{2,}/)[0] || "Shipped within India. Delivery times are confirmed by email once your order ships."}</p>
-              {policies.returns && <p className="prose-body whitespace-pre-line">{policies.returns.split(/\n{2,}/)[0]}</p>}
+              <p className="prose-body whitespace-pre-line">{policies.shipping.split(/(?:\r?\n){2,}/)[0] || "Shipped within India. Delivery times are confirmed by email once your order ships."}</p>
+              {policies.returns && <p className="prose-body whitespace-pre-line">{policies.returns.split(/(?:\r?\n){2,}/)[0]}</p>}
               {policies.shipping && <Link href="/policies/shipping" className="nav-link label w-fit">Full shipping policy</Link>}
             </div>
           </details>

@@ -1,0 +1,83 @@
+- generic [ref=f74e2]:
+  - link "Skip to content" [ref=f74e3] [cursor=pointer]:
+    - /url: "#main"
+  - banner [ref=f74e4]:
+    - region "Announcements" [ref=f74e5]:
+      - generic [ref=f74e6]:
+        - list [ref=f74e7]:
+          - listitem [ref=f74e8]:
+            - generic [ref=f74e9]: "Issue 01 is out: 11 pieces listed the week of 9 Nov 2026"
+            - generic [aria-hidden] [ref=f74e10]: ✕
+          - listitem [ref=f74e11]:
+            - generic [ref=f74e12]: Free shipping in India on orders over ₹5,000
+            - generic [aria-hidden] [ref=f74e13]: ✕
+        - list [aria-hidden] [ref=f74e14]:
+          - listitem [ref=f74e15]:
+            - generic [ref=f74e16]: "Issue 01 is out: 11 pieces listed the week of 9 Nov 2026"
+            - generic [aria-hidden] [ref=f74e17]: ✕
+          - listitem [ref=f74e18]:
+            - generic [ref=f74e19]: Free shipping in India on orders over ₹5,000
+            - generic [aria-hidden] [ref=f74e20]: ✕
+      - button "Pause announcements" [ref=f74e21] [cursor=pointer]
+    - generic [ref=f74e25]:
+      - link "SSNCEE, home" [ref=f74e27] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f74e28]: SSNCEE
+      - navigation "Main" [ref=f74e29]:
+        - list [ref=f74e30]:
+          - listitem [ref=f74e31]:
+            - link "Shop" [ref=f74e32] [cursor=pointer]:
+              - /url: /shop
+          - listitem [ref=f74e33]:
+            - link "New in" [ref=f74e34] [cursor=pointer]:
+              - /url: /new
+          - listitem [ref=f74e35]:
+            - link "Collections" [ref=f74e36] [cursor=pointer]:
+              - /url: /categories
+          - listitem [ref=f74e37]:
+            - link "Archive" [ref=f74e38] [cursor=pointer]:
+              - /url: /archive
+          - listitem [ref=f74e39]:
+            - link "About" [ref=f74e40] [cursor=pointer]:
+              - /url: /about
+      - generic [ref=f74e41]:
+        - link "Search" [ref=f74e42] [cursor=pointer]:
+          - /url: /search
+        - link "Saved" [ref=f74e47] [cursor=pointer]:
+          - /url: /wishlist
+        - link "Account" [ref=f74e51] [cursor=pointer]:
+          - /url: /account
+        - button "Bag, 0 items" [ref=f74e56] [cursor=pointer]:
+          - generic [ref=f74e61]: Bag
+  - main [ref=f74e62]:
+    - generic [ref=f74e63]:
+      - heading "Your bag" [level=1] [ref=f74e64]
+      - status "Loading your bag" [ref=f74e65]
+  - contentinfo [ref=f74e76]:
+    - generic [ref=f74e78]:
+      - generic [ref=f74e79]:
+        - paragraph [ref=f74e80]: Pre-loved. Re-discovered.
+        - navigation "Shop" [ref=f74e81]:
+          - paragraph [ref=f74e82]: Shop
+          - link "Everything" [ref=f74e83] [cursor=pointer]:
+            - /url: /shop
+          - link "Categories" [ref=f74e84] [cursor=pointer]:
+            - /url: /categories
+          - link "Saved pieces" [ref=f74e85] [cursor=pointer]:
+            - /url: /wishlist
+          - link "About" [ref=f74e86] [cursor=pointer]:
+            - /url: /about
+        - navigation "Help" [ref=f74e87]:
+          - paragraph [ref=f74e88]: Help
+          - link "Track an order" [ref=f74e89] [cursor=pointer]:
+            - /url: /orders/track
+          - link "Your account" [ref=f74e90] [cursor=pointer]:
+            - /url: /account
+        - generic [ref=f74e91]:
+          - paragraph [ref=f74e92]: Contact
+          - link "Instagram" [ref=f74e93] [cursor=pointer]:
+            - /url: https://www.instagram.com/ssncee
+          - link "Threads" [ref=f74e94] [cursor=pointer]:
+            - /url: https://www.threads.net/@ssncee
+      - paragraph [aria-hidden] [ref=f74e95]: SSNCEE
+      - paragraph [ref=f74e96]: © 2026 SSNCEE

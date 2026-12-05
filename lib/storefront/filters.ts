@@ -1,3 +1,4 @@
+import { fold } from "./fold.ts";
 /** Catalogue filters, read from the URL. Pure, so it is unit tested; anything invalid is dropped. */
 export const CONDITIONS = ["new_with_tags", "like_new", "excellent", "good", "fair"] as const;
 export type Condition = (typeof CONDITIONS)[number];
@@ -101,9 +102,10 @@ const singular = (word: string) =>
 /**
  * A shopper's search as a Postgres tsquery: every word must match the start of a
  * word in the listing ("puff" finds "puffer"), plurals fall back to the singular,
- * and only letters, marks and digits survive, so no tsquery syntax can get in.
+ * Latin accents fold away ("stüssy" → "stussy", matching the folded index), and
+ * only letters, marks and digits survive, so no tsquery syntax can get in.
  */
 export function searchTerms(q: string): string | null {
-  const words = q.toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).slice(0, 8);
+  const words = fold(q).replace(/['’]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean).slice(0, 8);
   return words.length ? words.map((w) => `${singular(w)}:*`).join(" & ") : null;
 }

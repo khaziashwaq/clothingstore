@@ -30,23 +30,35 @@ const field = "min-h-11 w-full rounded-[var(--control-radius)] border border-rul
 export function CheckoutForm({ storeId, prefill }: { storeId: string; prefill: Prefill }) {
   const router = useRouter();
   const cart = useCart(storeId);
-  const [quote, setQuote] = useState<Quote | null>(null);
   const [coupon, setCoupon] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [method, setMethod] = useState<"razorpay" | "cod">("razorpay");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const key = JSON.stringify(cart.lines);
+  const lines = JSON.stringify(cart.lines);
+  // A quote is used only for the bag it priced, so a slower, older reply (say,
+  // for the empty bag before it was read) can never show. While a new code is
+  // being checked, the last quote for this same bag stays up so the form (and
+  // what the shopper typed) isn't torn down.
+  const [priced, setPriced] = useState<{ lines: string; coupon: string; quote: Quote | null } | null>(null);
+  const quote = priced?.lines === lines ? priced.quote : null;
+  const failed = priced?.lines === lines && priced.coupon === appliedCoupon && !priced.quote;
+  const repricing = priced?.lines !== lines || priced.coupon !== appliedCoupon;
 
   useEffect(() => {
-    quoteCart(JSON.parse(key), appliedCoupon).then((q) => {
-      setQuote(q);
+    if (!cart.ready || lines === "[]") return;
+    let live = true;
+    quoteCart(JSON.parse(lines), appliedCoupon).then((q) => {
+      if (!live) return;
+      setPriced({ lines, coupon: appliedCoupon, quote: q });
       if (q && !q.onlinePayment && q.codEnabled) setMethod("cod");
     });
-  }, [key, appliedCoupon]);
+    return () => { live = false; };
+  }, [lines, appliedCoupon, cart.ready]);
 
-  if (!cart.lines.length) return <p className="prose-body">Your bag is empty, so there's nothing to check out.</p>;
+  if (cart.ready && !cart.lines.length) return <p className="prose-body">Your bag is empty, so there's nothing to check out.</p>;
+  if (failed) return <p role="status">We couldn't load your order. Refresh to try again.</p>;
   if (!quote) return <p role="status">Loading your order…</p>;
   const canPay = quote.onlinePayment || quote.codEnabled;
 
@@ -169,7 +181,7 @@ export function CheckoutForm({ storeId, prefill }: { storeId: string; prefill: P
           <dt className="border-t border-rule pt-2 text-lg font-bold">Total</dt><dd className="border-t border-rule pt-2 text-right text-lg font-bold tabular-nums">{formatPaise(quote.totals.total)}</dd>
         </dl>
         <p role="alert" className="min-h-6 font-bold text-sold">{message}</p>
-        <button type="submit" disabled={pending || !canPay || quote.unavailable.length > 0} className="min-h-13 rounded-[var(--control-radius)] bg-ink px-6 text-lg font-bold text-paper disabled:opacity-50">
+        <button type="submit" disabled={pending || repricing || !canPay || quote.unavailable.length > 0} className="min-h-13 rounded-[var(--control-radius)] bg-ink px-6 text-lg font-bold text-paper disabled:opacity-50">
           {pending ? "Placing your order…" : method === "cod" ? `Place order, ${formatPaise(quote.totals.total)}` : `Pay ${formatPaise(quote.totals.total)}`}
         </button>
         <p className="text-sm text-ink-soft">Your pieces are held for you for 15 minutes while you pay.</p>

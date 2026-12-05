@@ -9,7 +9,7 @@ export async function overview() {
       sql<{ revenue: number; today: number; orders: number; pending: number; completed: number; listed: number; sold: number }>(
         `select
            coalesce(sum(total) filter (where payment_status = 'paid' or (payment_method = 'cod' and status = 'delivered')), 0)::int as revenue,
-           coalesce(sum(total) filter (where (payment_status = 'paid' or payment_status = 'cod_due') and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'), 0)::int as today,
+           coalesce(sum(total) filter (where (payment_status = 'paid' or (payment_status = 'cod_due' and status not in ('cancelled', 'returned', 'refunded'))) and created_at >= date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'), 0)::int as today,
            count(*) filter (where status <> 'pending' or payment_method = 'cod')::int as orders,
            count(*) filter (where status in ('confirmed', 'processing', 'packed'))::int as pending,
            count(*) filter (where status = 'delivered')::int as completed,
@@ -20,7 +20,7 @@ export async function overview() {
       ),
       sql<{ day: string; revenue: number }>(
         `select to_char(d, 'YYYY-MM-DD') as day,
-                coalesce((select sum(total) from orders o where o.store_id = $1 and (o.payment_status = 'paid' or o.payment_status = 'cod_due')
+                coalesce((select sum(total) from orders o where o.store_id = $1 and (o.payment_status = 'paid' or (o.payment_status = 'cod_due' and o.status not in ('cancelled', 'returned', 'refunded')))
                           and (o.created_at at time zone 'Asia/Kolkata')::date = d), 0)::int as revenue
          from generate_series((now() at time zone 'Asia/Kolkata')::date - 29, (now() at time zone 'Asia/Kolkata')::date, interval '1 day') d
          order by d`,

@@ -23,6 +23,8 @@ export async function createCoupon(_: CouponState, form: FormData): Promise<Coup
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   const c = parsed.data;
   if (c.kind === "percent" && c.value > 100) return { ok: false, message: "A percentage discount can't be more than 100%." };
+  // Dates are yyyy-mm-dd, so they compare as text. An end before the start makes a code that can never work.
+  if (c.startsAt && c.expiresAt && c.expiresAt < c.startsAt) return { ok: false, message: "The expiry date is before the start date. Pick an expiry on or after the start." };
   const value = c.kind === "percent" ? Math.round(c.value) : Math.round(c.value * 100);
   const toDate = (s: string) => (s ? new Date(`${s}T00:00:00+05:30`) : null);
   const productIds = c.productIds.split(",").map((s) => s.trim()).filter((s) => /^[0-9a-f-]{36}$/i.test(s));

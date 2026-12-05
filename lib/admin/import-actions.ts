@@ -6,6 +6,7 @@ import { transaction } from "@/lib/server/db";
 import { CONDITIONS } from "@/lib/storefront/filters";
 import { adminQuery, requireStaff } from "./access";
 import { csvRecords } from "./csv";
+import { blankable } from "@/lib/validation/fields";
 
 export type ImportState = { ok: boolean; message: string; errors?: string[] } | null;
 
@@ -15,10 +16,10 @@ const row = z.object({
   brand: z.string().max(80).default(""),
   category: z.string().max(60).default(""),
   condition: z.string().transform((c) => CONDITION_ALIASES[c.toLowerCase()] ?? c.toLowerCase().replace(/\s+/g, "_")).pipe(z.enum(CONDITIONS, { message: "condition must be new_with_tags, like_new, excellent, good or fair" })),
-  price: z.coerce.number({ message: "price must be a number" }).min(0).max(10_000_000),
-  original_price: z.union([z.literal(""), z.coerce.number().min(0)]).default(""),
+  price: z.coerce.number({ error: "price must be a number" }).min(0, "price can't be negative").max(10_000_000, "price is too large"),
+  original_price: blankable(z.coerce.number({ error: "original_price must be a number" }).min(0, "original_price can't be negative")),
   size: z.string().max(40).default("One size"),
-  stock: z.union([z.literal(""), z.coerce.number().int().min(0).max(10_000)]).default(""),
+  stock: blankable(z.coerce.number({ error: "stock must be a whole number" }).int("stock must be a whole number").min(0, "stock can't be negative").max(10_000, "stock is too large")),
   colour: z.string().max(60).default(""),
   description: z.string().max(5000).default(""),
   defects: z.string().max(2000).default(""),
@@ -63,10 +64,10 @@ export async function importProducts(_: ImportState, form: FormData): Promise<Im
         `insert into products (store_id, slug, title, brand, category_id, condition, price, original_price, colour, description, defects, status)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'draft') returning id`,
         [store.id, slug, r.title, r.brand || null, categoryId ?? null, r.condition, Math.round(r.price * 100),
-          r.original_price === "" ? null : Math.round(r.original_price * 100), r.colour || null, r.description, r.defects],
+          r.original_price === undefined ? null : Math.round(r.original_price * 100), r.colour || null, r.description, r.defects],
       );
       const [variant] = await sql<{ id: string }>("insert into product_variants (store_id, product_id, size, stock_available) values ($1, $2, $3, 0) returning id", [store.id, product.id, r.size || "One size"]);
-      const quantity = r.stock === "" ? 1 : r.stock;
+      const quantity = r.stock ?? 1;
       if (quantity > 0) stock.push({ variantId: variant.id, quantity });
     }
   });
@@ -74,5 +75,5 @@ export async function importProducts(_: ImportState, form: FormData): Promise<Im
     for (const s of stock) await tx.query("select app.adjust_stock($1, $2, $3, $4, 'Imported from CSV')", [staff.store.id, s.variantId, s.quantity, staff.userId]);
   });
   revalidatePath("/admin/products");
-  return { ok: true, message: `Imported ${rows.length} products as drafts. Add photos, then publish them.` };
+  return { ok: true, message: `Imported ${rows.length} ${rows.length === 1 ? "product" : "products"} as drafts. Add photos, then publish them.` };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { saveProduct, type ActionState } from "@/lib/admin/product-actions";
 import { imageUrl } from "@/lib/storefront/catalog-shared";
 import { CONDITION_LABELS, CONDITIONS } from "@/lib/storefront/filters";
@@ -23,7 +23,7 @@ export type EditorProduct = {
   images: { path: string; alt: string }[];
 };
 
-const field = "min-h-10 w-full rounded-[var(--control-radius)] border border-rule bg-paper-raised px-3";
+const field = "min-h-10 w-full rounded-[var(--control-radius)] border border-rule bg-paper-raised px-3 aria-[invalid=true]:border-2 aria-[invalid=true]:border-sold";
 const MEASUREMENTS = [["chest", "Chest"], ["pitToPit", "Pit to pit"], ["length", "Length"], ["shoulders", "Shoulders"], ["sleeve", "Sleeve"], ["waist", "Waist"], ["inseam", "Inseam"], ["legOpening", "Leg opening"]] as const;
 
 /** Shrinks a photo to at most 2000px on its long side, as JPEG, before upload. */
@@ -42,6 +42,11 @@ export function ProductEditor({ product, categories }: { product: EditorProduct;
   const [uploadError, setUploadError] = useState("");
   const set = <K extends keyof EditorProduct>(key: K, value: EditorProduct[K]) => setP((current) => ({ ...current, [key]: value }));
   const err = (key: string) => state?.fieldErrors?.[key];
+  // Every field that can fail gets a red border and its message underneath, tied
+  // together for screen readers, so "Fix the highlighted fields" always points somewhere.
+  const errorId = (key: string) => `product-error-${key.replace(/\./g, "-")}`;
+  const invalid = (key: string) => ({ "aria-invalid": Boolean(err(key)), "aria-describedby": err(key) ? errorId(key) : undefined });
+  const problem = (key: string) => (err(key) ? <span id={errorId(key)} className="text-sm text-sold">{err(key)}</span> : null);
 
   async function addPhotos(files: FileList | null) {
     if (!files?.length) return;
@@ -77,7 +82,17 @@ export function ProductEditor({ product, categories }: { product: EditorProduct;
   });
 
   return (
-    <form action={action} className="grid gap-8 xl:grid-cols-[3fr_2fr]">
+    // Submitted by hand rather than with action={...}: React resets a form after its
+    // action runs, which would put the selects back to their first option while the
+    // (controlled) state keeps the real values. Every field here is controlled.
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="grid gap-8 xl:grid-cols-[3fr_2fr]"
+    >
       <input type="hidden" name="payload" value={payload} />
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-3 rounded-[var(--card-radius)] border border-rule bg-paper-raised p-4">
@@ -102,11 +117,12 @@ export function ProductEditor({ product, categories }: { product: EditorProduct;
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }} className="sr-only" />
           </label>
           {uploadError && <p role="alert" className="text-sm text-sold">{uploadError}</p>}
+          {problem("images")}
         </section>
 
         <section className="grid gap-3 rounded-[var(--card-radius)] border border-rule bg-paper-raised p-4 sm:grid-cols-2">
           <h2 className="font-bold sm:col-span-2">Details</h2>
-          <label className="flex flex-col gap-1 sm:col-span-2">Title<input value={p.title} onChange={(e) => set("title", e.target.value)} required className={field} aria-invalid={Boolean(err("title"))} />{err("title") && <span className="text-sm text-sold">{err("title")}</span>}</label>
+          <label className="flex flex-col gap-1 sm:col-span-2">Title<input value={p.title} onChange={(e) => set("title", e.target.value)} required className={field} {...invalid("title")} />{problem("title")}</label>
           <label className="flex flex-col gap-1">Brand<input value={p.brand} onChange={(e) => set("brand", e.target.value)} className={field} /></label>
           <label className="flex flex-col gap-1">Colour<input value={p.colour} onChange={(e) => set("colour", e.target.value)} className={field} /></label>
           <label className="flex flex-col gap-1">Category
@@ -116,10 +132,11 @@ export function ProductEditor({ product, categories }: { product: EditorProduct;
             </select>
           </label>
           <label className="flex flex-col gap-1">Condition
-            <select value={p.condition} onChange={(e) => set("condition", e.target.value)} required className={field} aria-invalid={Boolean(err("condition"))}>
+            <select value={p.condition} onChange={(e) => set("condition", e.target.value)} required className={field} {...invalid("condition")}>
               <option value="" disabled>Choose…</option>
               {CONDITIONS.map((c) => <option key={c} value={c}>{CONDITION_LABELS[c]}</option>)}
             </select>
+            {problem("condition")}
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">Flaws and wear
             <textarea value={p.defects} onChange={(e) => set("defects", e.target.value)} rows={2} placeholder="Stains, repairs, alterations, fading. Leave empty if there are none." className={`${field} py-2`} />
@@ -132,7 +149,8 @@ export function ProductEditor({ product, categories }: { product: EditorProduct;
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {MEASUREMENTS.map(([key, label]) => (
               <label key={key} className="flex flex-col gap-1 text-sm">{label}
-                <input inputMode="decimal" value={p.measurements[key] ?? ""} onChange={(e) => set("measurements", { ...p.measurements, [key]: e.target.value })} className={field} />
+                <input inputMode="decimal" value={p.measurements[key] ?? ""} onChange={(e) => set("measurements", { ...p.measurements, [key]: e.target.value })} className={field} {...invalid(`measurements.${key}`)} />
+                {problem(`measurements.${key}`)}
               </label>
             ))}
           </div>
@@ -142,23 +160,26 @@ export function ProductEditor({ product, categories }: { product: EditorProduct;
       <div className="flex flex-col gap-6">
         <section className="grid grid-cols-2 gap-3 rounded-[var(--card-radius)] border border-rule bg-paper-raised p-4">
           <h2 className="col-span-2 font-bold">Price</h2>
-          <label className="flex flex-col gap-1">Selling price (₹)<input inputMode="decimal" value={p.price} onChange={(e) => set("price", e.target.value)} required className={field} aria-invalid={Boolean(err("price"))} /></label>
-          <label className="flex flex-col gap-1">Original price (₹, optional)<input inputMode="decimal" value={p.originalPrice} onChange={(e) => set("originalPrice", e.target.value)} placeholder="Shows a discount" className={field} /></label>
+          <label className="flex flex-col gap-1">Selling price (₹)<input inputMode="decimal" value={p.price} onChange={(e) => set("price", e.target.value)} required className={field} {...invalid("price")} />{problem("price")}</label>
+          <label className="flex flex-col gap-1">Original price (₹, optional)<input inputMode="decimal" value={p.originalPrice} onChange={(e) => set("originalPrice", e.target.value)} placeholder="Shows a discount" className={field} {...invalid("originalPrice")} />{problem("originalPrice")}</label>
         </section>
 
         <section className="flex flex-col gap-3 rounded-[var(--card-radius)] border border-rule bg-paper-raised p-4">
           <h2 className="font-bold">Sizes and stock</h2>
           <p className="text-sm text-ink-soft">A one-of-one piece has one size with 1 in stock.</p>
           {p.variants.map((v, i) => (
-            <div key={v.id ?? i} className="grid grid-cols-[2fr_1fr_1.5fr_auto] items-end gap-2">
-              <label className="flex flex-col gap-1 text-sm">Size<input value={v.size} onChange={(e) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, size: e.target.value } : x)))} required className={field} /></label>
-              <label className="flex flex-col gap-1 text-sm">Stock<input inputMode="numeric" value={v.stock} onChange={(e) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)))} className={field} /></label>
-              <label className="flex flex-col gap-1 text-sm">Own price (₹)<input inputMode="decimal" value={v.priceOverride} onChange={(e) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, priceOverride: e.target.value } : x)))} placeholder="Same" className={field} /></label>
+            <div key={v.id ?? i} className="grid grid-cols-[2fr_1fr_1.5fr_auto] items-end gap-x-2 gap-y-1">
+              <label className="flex flex-col gap-1 text-sm">Size<input value={v.size} onChange={(e) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, size: e.target.value } : x)))} required className={field} {...invalid(`variants.${i}.size`)} /></label>
+              <label className="flex flex-col gap-1 text-sm">Stock<input inputMode="numeric" value={v.stock} onChange={(e) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, stock: e.target.value } : x)))} className={field} {...invalid(`variants.${i}.stock`)} /></label>
+              <label className="flex flex-col gap-1 text-sm">Own price (₹)<input inputMode="decimal" value={v.priceOverride} onChange={(e) => set("variants", p.variants.map((x, j) => (j === i ? { ...x, priceOverride: e.target.value } : x)))} placeholder="Same" className={field} {...invalid(`variants.${i}.priceOverride`)} /></label>
               <button type="button" disabled={p.variants.length === 1} onClick={() => set("variants", p.variants.filter((_, j) => j !== i))} aria-label={`Remove size ${v.size || i + 1}`} className="min-h-10 px-2 underline disabled:opacity-30">Remove</button>
+              <div className="col-span-4 flex flex-col">
+                {problem(`variants.${i}.size`)}{problem(`variants.${i}.stock`)}{problem(`variants.${i}.priceOverride`)}
+              </div>
             </div>
           ))}
           <button type="button" onClick={() => set("variants", [...p.variants, { size: "", stock: "1", priceOverride: "" }])} className="min-h-10 w-fit underline underline-offset-4">Add a size</button>
-          {err("variants") && <p className="text-sm text-sold">{err("variants")}</p>}
+          {problem("variants")}
         </section>
 
         <section className="flex flex-col gap-3 rounded-[var(--card-radius)] border border-rule bg-paper-raised p-4">

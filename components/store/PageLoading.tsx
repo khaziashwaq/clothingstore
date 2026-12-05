@@ -2,7 +2,7 @@
  * Shown the instant a link is clicked, while the next page is fetched: a moving
  * bar under the header and the rough shape of a page, so a click always answers.
  */
-export default function Loading() {
+export function PageLoading() {
   return (
     <div role="status" aria-label="Loading" className="mx-auto max-w-[1440px] px-4 pt-6 md:px-8">
       <div aria-hidden className="page-progress fixed inset-x-0 top-0 z-50 h-[3px]" />

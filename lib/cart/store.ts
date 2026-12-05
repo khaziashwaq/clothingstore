@@ -41,9 +41,16 @@ function subscribe(notify: () => void) {
   };
 }
 
+/**
+ * `ready` is false on the server and during hydration, when localStorage can't be
+ * read yet. Until then `lines` is empty but the bag isn't known to be empty, so
+ * pages show a loading state rather than "Your bag is empty".
+ */
 export function useCart(storeId: string) {
-  const lines = useSyncExternalStore(subscribe, () => read(storeId), () => EMPTY);
+  const snapshot = useSyncExternalStore(subscribe, () => read(storeId), () => null);
+  const lines = snapshot ?? EMPTY;
   return {
+    ready: snapshot !== null,
     lines,
     add: (variantId: string, quantity = 1) => write(storeId, addLine(read(storeId), variantId, quantity)),
     update: (variantId: string, quantity: number) => write(storeId, setQuantity(read(storeId), variantId, quantity)),

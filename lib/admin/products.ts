@@ -34,5 +34,5 @@ export async function productForEditor(id: string): Promise<(EditorProduct & { s
 
 export const blankProduct = (): EditorProduct => ({
   id: null, title: "", brand: "", description: "", condition: "", defects: "", colour: "", categoryId: "", price: "",
-  originalPrice: "", status: "published", measurements: {}, variants: [{ size: "One size", stock: "1", priceOverride: "" }], images: [],
+  originalPrice: "", status: "draft", measurements: {}, variants: [{ size: "One size", stock: "1", priceOverride: "" }], images: [],
 });

@@ -1,0 +1,460 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - link "Skip to content" [ref=e3] [cursor=pointer]:
+      - /url: "#main"
+    - banner [ref=e4]:
+      - generic [ref=e5]:
+        - list "Announcements" [ref=e6]:
+          - list [ref=e7]:
+            - listitem [ref=e8]:
+              - generic [ref=e9]: "Issue 01 is out: 11 pieces listed the week of 9 Nov 2026"
+              - generic [aria-hidden] [ref=e10]: ✕
+            - listitem [ref=e11]:
+              - generic [ref=e12]: Free shipping in India on orders over ₹5,000
+              - generic [aria-hidden] [ref=e13]: ✕
+          - list [aria-hidden] [ref=e14]:
+            - listitem [ref=e15]:
+              - generic [ref=e16]: "Issue 01 is out: 11 pieces listed the week of 9 Nov 2026"
+              - generic [aria-hidden] [ref=e17]: ✕
+            - listitem [ref=e18]:
+              - generic [ref=e19]: Free shipping in India on orders over ₹5,000
+              - generic [aria-hidden] [ref=e20]: ✕
+        - button "Pause announcements" [ref=e21] [cursor=pointer]
+      - generic [ref=e25]:
+        - link "SSNCEE, home" [ref=e27] [cursor=pointer]:
+          - /url: /
+          - generic [ref=e28]: SSNCEE
+        - navigation "Main" [ref=e29]:
+          - list [ref=e30]:
+            - listitem [ref=e31]:
+              - link "Shop" [ref=e32] [cursor=pointer]:
+                - /url: /shop
+            - listitem [ref=e33]:
+              - link "New in" [ref=e34] [cursor=pointer]:
+                - /url: /new
+            - listitem [ref=e35]:
+              - link "Collections" [ref=e36] [cursor=pointer]:
+                - /url: /categories
+            - listitem [ref=e37]:
+              - link "Archive" [ref=e38] [cursor=pointer]:
+                - /url: /archive
+            - listitem [ref=e39]:
+              - link "About" [ref=e40] [cursor=pointer]:
+                - /url: /about
+        - generic [ref=e41]:
+          - link "Search" [ref=e42] [cursor=pointer]:
+            - /url: /search
+          - link "Saved" [ref=e47] [cursor=pointer]:
+            - /url: /wishlist
+          - link "Account" [ref=e51] [cursor=pointer]:
+            - /url: /account
+          - button "Bag, 0 items" [ref=e56] [cursor=pointer]:
+            - generic [ref=e61]: Bag
+    - main [ref=e62]:
+      - generic [ref=e63]:
+        - region "Not made to fit in." [ref=e64]:
+          - list "This issue" [ref=e65]:
+            - listitem [ref=e66]: Issue 01
+            - listitem [ref=e67]: Week of 9 Nov 2026
+            - listitem [ref=e68]: 10 pieces online
+            - listitem [ref=e69]: SSNCEE archive
+          - generic [ref=e70]:
+            - heading "Not made to fit in." [level=1] [ref=e72]
+            - figure "Ref. 57FDFB / Sprayed 1996 Logo T-Shirt ₹5,500" [ref=e75]:
+              - 'link "Cover piece: Sprayed 1996 Logo T-Shirt" [ref=e76] [cursor=pointer]':
+                - /url: /products/acne-studios-sprayed-1996-logo-tee
+                - generic [ref=e78]: Issue 01
+              - generic [ref=e79]:
+                - generic [ref=e80]: Ref. 57FDFB / Sprayed 1996 Logo T-Shirt
+                - generic [ref=e81]: ₹5,500
+            - generic [ref=e82]:
+              - paragraph [ref=e83]: Pre-loved. Re-discovered. Independent finds and old favourites, ready for another life.
+              - generic [ref=e84]:
+                - link "Shop the drop" [ref=e85] [cursor=pointer]:
+                  - /url: /new
+                - link "Browse the archive" [ref=e88] [cursor=pointer]:
+                  - /url: /archive
+              - generic [ref=e89]:
+                - link "700-Fill Pertex Quantum Down Puffer ₹4,500" [ref=e90] [cursor=pointer]:
+                  - /url: /products/the-north-face-700-fill-down-puffer
+                  - generic [ref=e92]: 700-Fill Pertex Quantum Down Puffer
+                  - generic [ref=e93]: ₹4,500
+                - paragraph: only oneof these
+        - paragraph [ref=e96]: Good clothes never die. Good clothes never die. Good clothes never die.
+      - region "Latest finds" [ref=e98]:
+        - generic [ref=e99]:
+          - generic [ref=e100]:
+            - heading "Latest finds" [level=2] [ref=e101]
+            - paragraph [ref=e102]: 11 listed in the latest issue / 10 online now
+          - link "Shop everything" [ref=e103] [cursor=pointer]:
+            - /url: /shop
+        - list [ref=e104]:
+          - listitem [ref=e105]:
+            - article [ref=e106]:
+              - generic [ref=e107]:
+                - list "Labels" [ref=e108]:
+                  - listitem [ref=e109]: New drop
+                  - listitem [ref=e110]: One of one
+                - button "Save Sprayed 1996 Logo T-Shirt" [ref=e112] [cursor=pointer]
+                - 'button "Quick view : Sprayed 1996 Logo T-Shirt" [ref=e116] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e117]: ": Sprayed 1996 Logo T-Shirt"
+              - generic [ref=e118]:
+                - generic [ref=e119]:
+                  - heading [level=3] [ref=e120]:
+                    - link "Sprayed 1996 Logo T-Shirt" [ref=e121] [cursor=pointer]:
+                      - /url: /products/acne-studios-sprayed-1996-logo-tee
+                  - paragraph [ref=e122]: ₹5,500
+                - paragraph [ref=e123]:
+                  - generic [ref=e124]: Fits M
+                  - generic [ref=e125]: Excellent
+                  - generic [ref=e126]: Tees
+                  - generic [ref=e127]: Acne Studios
+          - listitem [ref=e128]:
+            - article [ref=e129]:
+              - generic [ref=e130]:
+                - list "Labels" [ref=e131]:
+                  - listitem [ref=e132]: New drop
+                  - listitem [ref=e133]: One of one
+                - button "Save 700-Fill Pertex Quantum Down Puffer" [ref=e135] [cursor=pointer]
+                - 'button "Quick view : 700-Fill Pertex Quantum Down Puffer" [ref=e139] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e140]: ": 700-Fill Pertex Quantum Down Puffer"
+              - generic [ref=e141]:
+                - generic [ref=e142]:
+                  - heading [level=3] [ref=e143]:
+                    - link "700-Fill Pertex Quantum Down Puffer" [ref=e144] [cursor=pointer]:
+                      - /url: /products/the-north-face-700-fill-down-puffer
+                  - paragraph [ref=e145]: ₹4,500
+                - paragraph [ref=e146]:
+                  - generic [ref=e147]: Fits S
+                  - generic [ref=e148]: Excellent
+                  - generic [ref=e149]: Puffers
+                  - generic [ref=e150]: The North Face
+          - listitem [ref=e151]:
+            - article [ref=e152]:
+              - generic [ref=e153]:
+                - list "Labels" [ref=e154]:
+                  - listitem [ref=e155]: New drop
+                  - listitem [ref=e156]: One of one
+                - button "Save Blouson Moto Bering Femme Riding Jacket" [ref=e158] [cursor=pointer]
+                - 'button "Quick view : Blouson Moto Bering Femme Riding Jacket" [ref=e162] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e163]: ": Blouson Moto Bering Femme Riding Jacket"
+              - generic [ref=e164]:
+                - generic [ref=e165]:
+                  - heading [level=3] [ref=e166]:
+                    - link "Blouson Moto Bering Femme Riding Jacket" [ref=e167] [cursor=pointer]:
+                      - /url: /products/bering-blouson-moto-femme-jacket
+                  - paragraph [ref=e168]: ₹4,500
+                - paragraph [ref=e169]:
+                  - generic [ref=e170]: Fits S
+                  - generic [ref=e171]: Excellent
+                  - generic [ref=e172]: Jackets
+                  - generic [ref=e173]: Bering
+          - listitem [ref=e174]:
+            - article [ref=e175]:
+              - generic [ref=e176]:
+                - list "Labels" [ref=e177]:
+                  - listitem [ref=e178]: New drop
+                  - listitem [ref=e179]: One of one
+                - button "Save World Tour Polo Long Sleeve T-Shirt" [ref=e181] [cursor=pointer]
+                - 'button "Quick view : World Tour Polo Long Sleeve T-Shirt" [ref=e185] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e186]: ": World Tour Polo Long Sleeve T-Shirt"
+              - generic [ref=e187]:
+                - generic [ref=e188]:
+                  - heading [level=3] [ref=e189]:
+                    - link "World Tour Polo Long Sleeve T-Shirt" [ref=e190] [cursor=pointer]:
+                      - /url: /products/stussy-world-tour-polo-ls
+                  - paragraph [ref=e191]: ₹4,300
+                - paragraph [ref=e192]:
+                  - generic [ref=e193]: Fits S/M
+                  - generic [ref=e194]: Excellent
+                  - generic [ref=e195]: Tees
+                  - generic [ref=e196]: Stüssy
+          - listitem [ref=e197]:
+            - article [ref=e198]:
+              - generic [ref=e199]:
+                - list "Labels" [ref=e200]:
+                  - listitem [ref=e201]: New drop
+                  - listitem [ref=e202]: One of one
+                - button "Save Vintage AC Milan 1998–99 Home Jersey" [ref=e204] [cursor=pointer]
+                - 'button "Quick view : Vintage AC Milan 1998–99 Home Jersey" [ref=e208] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e209]: ": Vintage AC Milan 1998–99 Home Jersey"
+              - generic [ref=e210]:
+                - generic [ref=e211]:
+                  - heading [level=3] [ref=e212]:
+                    - link "Vintage AC Milan 1998–99 Home Jersey" [ref=e213] [cursor=pointer]:
+                      - /url: /products/adidas-ac-milan-1998-99-home-jersey
+                  - paragraph [ref=e214]: ₹2,600
+                - paragraph [ref=e215]:
+                  - generic [ref=e216]: Fits S
+                  - generic [ref=e217]: Excellent
+                  - generic [ref=e218]: Jerseys
+                  - generic [ref=e219]: Adidas
+          - listitem [ref=e220]:
+            - article [ref=e221]:
+              - generic [ref=e222]:
+                - list "Labels" [ref=e223]:
+                  - listitem [ref=e224]: New drop
+                  - listitem [ref=e225]: One of one
+                - button "Save Hooded Puffer Jacket" [ref=e227] [cursor=pointer]
+                - 'button "Quick view : Hooded Puffer Jacket" [ref=e231] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e232]: ": Hooded Puffer Jacket"
+              - generic [ref=e233]:
+                - generic [ref=e234]:
+                  - heading [level=3] [ref=e235]:
+                    - link "Hooded Puffer Jacket" [ref=e236] [cursor=pointer]:
+                      - /url: /products/nice-ghost-club-hooded-puffer
+                  - paragraph [ref=e237]: ₹4,500
+                - paragraph [ref=e238]:
+                  - generic [ref=e239]: Fits M/L
+                  - generic [ref=e240]: Excellent
+                  - generic [ref=e241]: Puffers
+                  - generic [ref=e242]: Nice Ghost Club
+          - listitem [ref=e243]:
+            - article [ref=e244]:
+              - generic [ref=e245]:
+                - list "Labels" [ref=e246]:
+                  - listitem [ref=e247]: New drop
+                  - listitem [ref=e248]: One of one
+                - button "Save Hardshell Jacket" [ref=e250] [cursor=pointer]
+                - 'button "Quick view : Hardshell Jacket" [ref=e254] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e255]: ": Hardshell Jacket"
+              - generic [ref=e256]:
+                - generic [ref=e257]:
+                  - heading [level=3] [ref=e258]:
+                    - link "Hardshell Jacket" [ref=e259] [cursor=pointer]:
+                      - /url: /products/jack-wolfskin-hardshell-jacket
+                  - paragraph [ref=e260]: ₹3,500
+                - paragraph [ref=e261]:
+                  - generic [ref=e262]: Fits S
+                  - generic [ref=e263]: Excellent
+                  - generic [ref=e264]: Jackets
+                  - generic [ref=e265]: Jack Wolfskin
+          - listitem [ref=e266]:
+            - article [ref=e267]:
+              - generic [ref=e268]:
+                - list "Labels" [ref=e269]:
+                  - listitem [ref=e270]: New drop
+                  - listitem [ref=e271]: One of one
+                - button "Save Bomber Jacket" [ref=e273] [cursor=pointer]
+                - 'button "Quick view : Bomber Jacket" [ref=e277] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e278]: ": Bomber Jacket"
+              - generic [ref=e279]:
+                - generic [ref=e280]:
+                  - heading [level=3] [ref=e281]:
+                    - link "Bomber Jacket" [ref=e282] [cursor=pointer]:
+                      - /url: /products/zavanas-bomber-jacket
+                  - paragraph [ref=e283]: ₹3,500
+                - paragraph [ref=e284]:
+                  - generic [ref=e285]: Fits L
+                  - generic [ref=e286]: Excellent
+                  - generic [ref=e287]: Jackets
+                  - generic [ref=e288]: Zavanas
+          - listitem [ref=e289]:
+            - article [ref=e290]:
+              - generic [ref=e291]:
+                - list "Labels" [ref=e292]:
+                  - listitem [ref=e293]: New drop
+                  - listitem [ref=e294]: One of one
+                - button "Save Jeans" [ref=e296] [cursor=pointer]
+                - 'button "Quick view : Jeans" [ref=e300] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e301]: ": Jeans"
+              - generic [ref=e302]:
+                - generic [ref=e303]:
+                  - heading [level=3] [ref=e304]:
+                    - link "Jeans" [ref=e305] [cursor=pointer]:
+                      - /url: /products/s-bin-jeans
+                  - paragraph [ref=e306]: ₹1,450
+                - paragraph [ref=e307]:
+                  - generic [ref=e308]: Waist 26"
+                  - generic [ref=e309]: Excellent
+                  - generic [ref=e310]: Denim
+                  - generic [ref=e311]: S-BIN
+          - listitem [ref=e312]:
+            - article [ref=e313]:
+              - generic [ref=e314]:
+                - list "Labels" [ref=e315]:
+                  - listitem [ref=e316]: New drop
+                  - listitem [ref=e317]: One of one
+                - button "Save “Going” Long-Sleeve Tee" [ref=e319] [cursor=pointer]
+                - 'button "Quick view : “Going” Long-Sleeve Tee" [ref=e323] [cursor=pointer]':
+                  - text: Quick view
+                  - generic [ref=e324]: ": “Going” Long-Sleeve Tee"
+              - generic [ref=e325]:
+                - generic [ref=e326]:
+                  - heading [level=3] [ref=e327]:
+                    - link "“Going” Long-Sleeve Tee" [ref=e328] [cursor=pointer]:
+                      - /url: /products/saint-michael-going-ls-tee
+                  - paragraph [ref=e329]: ₹6,000
+                - paragraph [ref=e330]:
+                  - generic [ref=e331]: Fits M
+                  - generic [ref=e332]: Excellent
+                  - generic [ref=e333]: Tees
+                  - generic [ref=e334]: SAINT Michael
+      - region "Find your uniform" [ref=e335]:
+        - generic [ref=e336]:
+          - heading "Find your uniform" [level=2] [ref=e337]
+          - link "All collections" [ref=e338] [cursor=pointer]:
+            - /url: /categories
+        - list [ref=e339]:
+          - listitem [ref=e340]:
+            - link "No. 01 Puffers 2 pieces" [ref=e341] [cursor=pointer]:
+              - /url: /shop?category=puffers
+              - generic [ref=e342]: No. 01
+              - generic [ref=e344]:
+                - generic [ref=e345]: Puffers
+                - generic [ref=e346]: 2 pieces
+          - listitem [ref=e347]:
+            - link "No. 02 Jackets 3 pieces" [ref=e348] [cursor=pointer]:
+              - /url: /shop?category=jackets
+              - generic [ref=e349]: No. 02
+              - generic [ref=e351]:
+                - generic [ref=e352]: Jackets
+                - generic [ref=e353]: 3 pieces
+          - listitem [ref=e354]:
+            - link "No. 03 Tees 3 pieces" [ref=e355] [cursor=pointer]:
+              - /url: /shop?category=tees
+              - generic [ref=e356]: No. 03
+              - generic [ref=e358]:
+                - generic [ref=e359]: Tees
+                - generic [ref=e360]: 3 pieces
+          - listitem [ref=e361]:
+            - link "No. 04 Jerseys 1 piece" [ref=e362] [cursor=pointer]:
+              - /url: /shop?category=jerseys
+              - generic [ref=e363]: No. 04
+              - generic [ref=e365]:
+                - generic [ref=e366]: Jerseys
+                - generic [ref=e367]: 1 piece
+          - listitem [ref=e368]:
+            - link "No. 05 Denim 1 piece" [ref=e369] [cursor=pointer]:
+              - /url: /shop?category=denim
+              - generic [ref=e370]: No. 05
+              - generic [ref=e372]:
+                - generic [ref=e373]: Denim
+                - generic [ref=e374]: 1 piece
+          - listitem [ref=e375]:
+            - link "No. 06 Pants 1 piece" [ref=e376] [cursor=pointer]:
+              - /url: /shop?category=pants
+              - generic [ref=e377]: No. 06
+              - generic [ref=e379]:
+                - generic [ref=e380]: Pants
+                - generic [ref=e381]: 1 piece
+      - region "The archive is open" [ref=e382]:
+        - generic [ref=e383]:
+          - generic [ref=e384]:
+            - generic [ref=e385]:
+              - paragraph [ref=e386]: Every drop, kept on file
+              - heading "The archive is open" [level=2] [ref=e387]
+            - link "See every issue" [ref=e388] [cursor=pointer]:
+              - /url: /archive
+          - list [ref=e389]:
+            - listitem [ref=e390]:
+              - generic [ref=e391]:
+                - link "Issue 01" [ref=e392] [cursor=pointer]:
+                  - /url: /archive#issue-1
+                - paragraph [ref=e393]: Week of 9 Nov 2026
+                - paragraph [ref=e394]: 11 listed / 10 still available
+              - list [ref=e395]:
+                - listitem [ref=e396]:
+                  - link [ref=e397] [cursor=pointer]:
+                    - /url: /products/stussy-world-tour-polo-ls
+                    - img "World Tour Polo Long Sleeve T-Shirt" [ref=e398]
+                - listitem [ref=e399]:
+                  - link [ref=e400] [cursor=pointer]:
+                    - /url: /products/adidas-ac-milan-1998-99-home-jersey
+                    - img "Vintage AC Milan 1998–99 Home Jersey" [ref=e401]
+                - listitem [ref=e402]:
+                  - link "Cargo Pants Sold" [ref=e403] [cursor=pointer]:
+                    - /url: /products/ripen-cargo-pants
+                    - img "Cargo Pants" [ref=e404]
+                    - generic [ref=e405]: Sold
+                - listitem [ref=e406]:
+                  - link [ref=e407] [cursor=pointer]:
+                    - /url: /products/nice-ghost-club-hooded-puffer
+                    - img "Hooded Puffer Jacket" [ref=e408]
+                - listitem [ref=e409]:
+                  - link [ref=e410] [cursor=pointer]:
+                    - /url: /products/zavanas-bomber-jacket
+                    - img "Bomber Jacket" [ref=e411]
+      - region "Blouson Moto Bering Femme Riding Jacket" [ref=e412]:
+        - generic [ref=e413]:
+          - link [aria-hidden] [ref=e415] [cursor=pointer]:
+            - /url: /products/bering-blouson-moto-femme-jacket
+          - generic [ref=e416]:
+            - paragraph [ref=e417]: One of a kind. Only this one exists here.
+            - heading "Blouson Moto Bering Femme Riding Jacket" [level=2] [ref=e418]
+            - generic [ref=e419]:
+              - generic [ref=e420]:
+                - term [ref=e421]: Maker
+                - definition [ref=e422]: Bering
+              - generic [ref=e423]:
+                - term [ref=e424]: Size
+                - definition [ref=e425]: Fits S
+              - generic [ref=e426]:
+                - term [ref=e427]: Condition
+                - definition [ref=e428]: Excellent
+              - generic [ref=e429]:
+                - term [ref=e430]: Length
+                - definition [ref=e431]: 23.5 in
+              - generic [ref=e432]:
+                - term [ref=e433]: Pit to pit
+                - definition [ref=e434]: 20.5 in
+            - generic [ref=e435]:
+              - paragraph [ref=e436]: ₹4,500
+              - link "View this piece" [ref=e437] [cursor=pointer]:
+                - /url: /products/bering-blouson-moto-femme-jacket
+      - region "Not everything needs to be new." [ref=e441]:
+        - generic [ref=e442]:
+          - paragraph [ref=e443]: Who we are
+          - heading "Not everything needs to be new." [level=2] [ref=e444]
+          - generic [ref=e445]:
+            - paragraph [ref=e446]: We find pieces worth wearing again. Independent finds. Old favourites. No uniform required.
+            - link "Read our story" [ref=e447] [cursor=pointer]:
+              - /url: /about
+      - region "Newsletter" [ref=e451]:
+        - generic [ref=e454]:
+          - heading "Get first dibs on the good stuff." [level=2] [ref=e455]
+          - paragraph [ref=e456]: One email when new pieces land. Most are one of one, so the list hears first. No spam.
+          - generic [ref=e457]:
+            - generic [ref=e458]: Email address
+            - textbox "Email address" [ref=e459]:
+              - /placeholder: you@example.com
+            - button "Join the list" [ref=e460] [cursor=pointer]
+          - status
+    - contentinfo [ref=e461]:
+      - generic [ref=e463]:
+        - generic [ref=e464]:
+          - paragraph [ref=e465]: Pre-loved. Re-discovered.
+          - navigation "Shop" [ref=e466]:
+            - paragraph [ref=e467]: Shop
+            - link "Everything" [ref=e468] [cursor=pointer]:
+              - /url: /shop
+            - link "Categories" [ref=e469] [cursor=pointer]:
+              - /url: /categories
+            - link "Saved pieces" [ref=e470] [cursor=pointer]:
+              - /url: /wishlist
+            - link "About" [ref=e471] [cursor=pointer]:
+              - /url: /about
+          - navigation "Help" [ref=e472]:
+            - paragraph [ref=e473]: Help
+            - link "Track an order" [ref=e474] [cursor=pointer]:
+              - /url: /orders/track
+            - link "Your account" [ref=e475] [cursor=pointer]:
+              - /url: /account
+          - generic [ref=e476]:
+            - paragraph [ref=e477]: Contact
+            - link "Instagram" [ref=e478] [cursor=pointer]:
+              - /url: https://www.instagram.com/ssncee
+            - link "Threads" [ref=e479] [cursor=pointer]:
+              - /url: https://www.threads.net/@ssncee
+        - paragraph [aria-hidden] [ref=e480]: SSNCEE
+        - paragraph [ref=e481]: © 2026 SSNCEE
+  - alert [ref=e482]
