@@ -3,7 +3,7 @@ import { query } from "@/lib/server/db";
 
 /**
  * Puts held stock from abandoned online checkouts back on sale. Run every few
- * minutes by a scheduler (vercel.json cron) with "Authorization: Bearer <CRON_SECRET>".
+ * minutes by a scheduler with "Authorization: Bearer <CRON_SECRET>".
  */
 export async function GET(request: Request) {
   const expected = Buffer.from(`Bearer ${process.env.CRON_SECRET ?? ""}`);

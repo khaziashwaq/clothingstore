@@ -35,7 +35,7 @@ Never commit `.env.local`.
 | `NEON_AUTH_COOKIE_SECRET` | You: `openssl rand -base64 32` | Session cookie cache |
 | `PAYMENT_SECRETS_KEY` | You: `openssl rand -base64 32` | Encrypts each store's Razorpay secrets. **Losing it means re-entering every store's keys** |
 | `APP_SECRET` | You: `openssl rand -base64 32` | Signs guest order links |
-| `CRON_SECRET` | You: `openssl rand -hex 24` | Protects `/api/cron/expire-reservations` |
+| `CRON_SECRET` | You: `openssl rand -hex 24` | Protects both scheduled job routes |
 | `PLATFORM_DOMAIN` | You | Stores live at `<slug>.<PLATFORM_DOMAIN>` (defaults to `localhost`) |
 | `DEV_STORE_SLUG` | You, development only | Store shown on plain `localhost` |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Resend | Sends order emails, e.g. `EMAIL_FROM="Orders <orders@yourplatform.com>"` from a verified domain |
@@ -77,10 +77,15 @@ Payment success is accepted only from a signature verified on the server or a si
 
 ## Scheduled jobs
 
-`vercel.json` calls two routes with `Authorization: Bearer <CRON_SECRET>`:
-`/api/cron/expire-reservations` every 5 minutes (returns abandoned checkouts' stock to sale) and
-`/api/cron/send-notifications` every minute (sends queued emails, retrying up to 5 times).
-Vercel's Hobby plan only runs crons daily; use Pro, or another scheduler.
+Scheduled jobs are disabled so the app can deploy on Vercel Hobby. Until a scheduler
+is configured, abandoned checkout reservations are not automatically released and
+queued order emails are not sent.
+
+To enable them, use Vercel Pro or an external scheduler to send GET requests with
+`Authorization: Bearer <CRON_SECRET>` to:
+
+- `/api/cron/expire-reservations` every 5 minutes, to return abandoned checkouts' stock to sale.
+- `/api/cron/send-notifications` every minute, to send queued emails, retrying up to 5 times.
 
 ## Tests
 
